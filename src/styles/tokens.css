@@ -1,0 +1,40 @@
+/*
+  Calm palette, chosen November 5, 2026.
+  Every color in the portal comes from these tokens. Do not use raw hex values elsewhere.
+  Contrast (text pairs) was computed and clears 4.5:1; the done badge is the tightest at 4.7:1,
+  so do not lighten --done-fg.
+*/
+:root {
+  /* Base */
+  --bg: #f4f9fd; /* page background */
+  --surface: #ffffff; /* cards and header */
+  --tint: #e8f3fc; /* banners, selected tabs */
+  --line: #cfe5f7; /* decorative borders and dividers (about 1.2:1, never for form fields) */
+  --primary: #2b6cb0; /* main buttons, links */
+  --deep: #1f5a94; /* wordmark, in-progress, focus ring */
+  --ink: #1e2f40; /* text */
+  --muted: #4f6478; /* muted text, and outlines of form fields and buttons (6:1) */
+
+  /* Status. Always paired with an icon and words, never color alone. */
+  --done-fg: #1e7a45;
+  --done-bg: #e3f4ea;
+  --progress-fg: #1f5a94;
+  --progress-bg: #e8f3fc;
+  --wait-fg: #4f6478;
+  --wait-bg: #eef2f6;
+  --alert-fg: #b42318;
+  --alert-bg: #fdecea;
+
+  /* Type */
+  --font-body: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Source Serif 4", Georgia, "Times New Roman", serif;
+
+  /* Shape and size */
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-pill: 999px;
+  --touch: 44px; /* minimum height of anything tappable */
+  --touch-primary: 52px;
+  --content-width: 1040px;
+  --gutter: 20px;
+}
