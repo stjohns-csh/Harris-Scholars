@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { RequireAuth } from "./auth/RequireAuth";
 import { Layout } from "./components/Layout";
+import { Committee } from "./pages/Committee";
 import { Contact } from "./pages/Contact";
 import { Dates } from "./pages/Dates";
 import { Eligibility } from "./pages/Eligibility";
@@ -33,6 +34,7 @@ export function App() {
         <Route path="faq" element={<Faq />} />
         <Route path="past-recipients" element={<PastRecipients />} />
         <Route path="contact" element={<Contact />} />
+        <Route path="committee" element={<Committee />} />
         <Route path="sign-in" element={<SignIn />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="*" element={<NotFound />} />

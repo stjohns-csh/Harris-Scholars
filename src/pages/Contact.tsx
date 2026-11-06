@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { DraftNote } from "../components/DraftNote";
 import { CONTACT_EMAIL, CONTACT_EMAIL_IS_TEMPORARY, DIOCESE } from "../config";
 
@@ -16,6 +17,10 @@ export function Contact() {
           <dt>By mail</dt>
           <dd>
             [Mailing address to be confirmed] <DraftNote>Needs decision</DraftNote>
+          </dd>
+          <dt>Committee</dt>
+          <dd>
+            <Link to="/committee">Meet the committee</Link>
           </dd>
           <dt>Program</dt>
           <dd>{DIOCESE}</dd>
