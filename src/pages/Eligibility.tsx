@@ -7,7 +7,7 @@ export function Eligibility() {
       <h1>Eligibility</h1>
       <p className="lede">You may apply if all of these are true.</p>
       <p>
-        <DraftNote>Draft wording from the 2026 application, needs approval</DraftNote>
+        <DraftNote>Adapted from dioceseli.org/reparations and the 2026 application; needs approval</DraftNote>
       </p>
       <ul>
         <li>
@@ -16,14 +16,17 @@ export function Eligibility() {
         </li>
         <li>You are a U.S. citizen or hold permanent resident status.</li>
         <li>You live in the Episcopal Diocese of Long Island: Brooklyn, Queens, Nassau or Suffolk County.</li>
-        <li>You are starting or continuing undergraduate study at an accredited college or university.</li>
+        <li>You are starting or continuing study at an accredited college or university, or in an advanced vocational or trade program.</li>
         <li>You have not received this award before.</li>
       </ul>
       <p>
         <strong>You do not need to be a member of the Episcopal Church or any other religious group.</strong>
       </p>
+      <p>
+        The committee looks for scholarly achievement, leadership, community involvement and a commitment to continuing education.
+      </p>
       <p className="muted">
-        Eligibility wording for the vocational track still needs to be supplied. <DraftNote>Needs wording</DraftNote>
+        <DraftNote>Vocational and trade applicants: confirm whether any extra requirements apply</DraftNote>
       </p>
 
       <h2>What you will need</h2>
