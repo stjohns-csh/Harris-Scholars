@@ -1,5 +1,5 @@
 -- Harris Scholars Portal: core tables and access rules.
--- DRAFT written November 5, 2026. Not applied to any database.
+-- Applied to the Harris Scholars Supabase project on November 6, 2026 (fake data only until the diocese owns the account).
 -- The rules about who can see what live here, in the database, so a mistake in a page cannot expose a letter.
 --
 -- Two kinds of writer exist:

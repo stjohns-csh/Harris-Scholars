@@ -1,4 +1,4 @@
--- Private file storage. DRAFT, not applied, and NOT covered by the local test (it needs Supabase's storage schema).
+-- Private file storage. Applied November 6, 2026. Not covered by the local test (it needs the storage schema); the file-access rules still need a real upload test.
 -- Test it on a real Supabase project before relying on it.
 --
 -- Path convention: <application_id>/<folder>/<file name>

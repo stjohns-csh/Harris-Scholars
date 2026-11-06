@@ -5,7 +5,7 @@
 insert into cycles (year, opens_at, deadline_at, fix_window_ends_at, is_open)
 values (
   2027,
-  null,                                                    -- opening date not yet decided
+  '2027-01-01 00:00:00 America/New_York',                  -- applications open Friday, January 1, 2027
   '2027-04-16 23:59:00 America/New_York',                  -- Friday, April 16, 2027, 11:59 p.m. Eastern
   '2027-04-23 23:59:00 America/New_York',                  -- Friday, April 23, 2027, five business days later
   false
