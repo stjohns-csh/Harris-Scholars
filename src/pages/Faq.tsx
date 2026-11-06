@@ -2,7 +2,7 @@ import { DraftNote } from "../components/DraftNote";
 import { FIX_WINDOW_END } from "../config";
 
 const QUESTIONS: { q: string; a: string }[] = [
-  { q: "Do I need to be Episcopalian?", a: "No. You do not need to belong to the Episcopal Church or any religious group." },
+  { q: "Do I need to be Episcopalian?", a: "No. You do not need to belong to the Episcopal Church or any religious group to apply. We do ask which denomination, if any, you belong to, and applicants from Episcopal parishes receive some additional consideration from the committee. You may choose not to answer. [Draft: the committee must confirm exactly how this counts.]" },
   { q: "Can I save my application and finish later?", a: "Yes. Everything saves as you go, and you can come back with a new sign-in link." },
   { q: "Who sends in my transcript?", a: "Normally your school counselor. You name your counselor in the application and they receive a personal link to upload it. You send nothing by mail." },
   { q: "Who can write my letters of recommendation?", a: "Teachers, counselors, professors, employers, community leaders and clergy. Family members and relatives cannot. Letters stay private; you can see only whether each one has arrived." },

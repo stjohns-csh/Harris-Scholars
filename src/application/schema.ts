@@ -1,0 +1,290 @@
+// The student application, described as data. Pages draw themselves from this, so adding or changing
+// a question means editing this file only. Answers are saved as one flat object in applications.answers.
+// Keys never change once real applications exist (reviewers' screens will read them).
+
+export type Answers = Record<string, string | string[]>;
+
+export interface Condition {
+  key: string;
+  equals: string;
+}
+
+interface FieldBase {
+  key: string;
+  label: string;
+  hint?: string;
+  required?: boolean;
+  showIf?: Condition;
+  /** Wording the committee has not approved yet; shows a draft marker. */
+  draft?: string;
+}
+
+export type Field =
+  | (FieldBase & { kind: "text"; inputType?: "text" | "email" | "tel" | "date"; autoComplete?: string })
+  | (FieldBase & { kind: "textarea"; rows?: number })
+  | (FieldBase & { kind: "radio"; options: { value: string; label: string }[] })
+  | (FieldBase & { kind: "checks"; options: { value: string; label: string }[] })
+  | (FieldBase & { kind: "list"; max: number; itemLabel: string });
+
+export interface Heading {
+  kind: "heading";
+  text: string;
+  note?: string;
+  showIf?: Condition;
+}
+
+export type Item = Field | Heading;
+
+export interface Part {
+  n: number;
+  slug: string;
+  title: string;
+  blurb?: string;
+  optional?: boolean;
+  /** False until the page for this part is built. */
+  built: boolean;
+  items: Item[];
+}
+
+const YES_NO = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+];
+
+export const PARTS: Part[] = [
+  {
+    n: 1,
+    slug: "about-you",
+    title: "About you",
+    built: true,
+    items: [
+      { kind: "text", key: "lastName", label: "Last name", required: true, autoComplete: "family-name" },
+      { kind: "text", key: "firstName", label: "First name", required: true, autoComplete: "given-name" },
+      { kind: "text", key: "middleName", label: "Middle name (if any)", autoComplete: "additional-name" },
+      { kind: "text", key: "street", label: "Street address", required: true, autoComplete: "street-address" },
+      { kind: "text", key: "city", label: "City", required: true, autoComplete: "address-level2" },
+      { kind: "text", key: "zip", label: "ZIP code", required: true, autoComplete: "postal-code" },
+      { kind: "text", key: "cell", label: "Best cell phone number", required: true, inputType: "tel", autoComplete: "tel" },
+      { kind: "text", key: "homePhone", label: "Home phone (if you have one)", inputType: "tel" },
+      { kind: "text", key: "contactEmail", label: "Best email address", required: true, inputType: "email", autoComplete: "email" },
+      { kind: "text", key: "dob", label: "Date of birth", required: true, inputType: "date", autoComplete: "bday" },
+      {
+        kind: "text",
+        key: "guardianEmail",
+        label: "Email address of a parent or guardian",
+        hint: "Because you are under 18, we ask for this so we can let them know you applied.",
+        inputType: "email",
+        required: true,
+        showIf: { key: "_under18", equals: "yes" },
+        draft: "Waiting on counsel's wording for minors",
+      },
+      { kind: "heading", text: "Eligibility" },
+      {
+        kind: "radio",
+        key: "citizenship",
+        label: "Citizenship status",
+        required: true,
+        options: [
+          { value: "us_citizen", label: "U.S. citizen" },
+          { value: "permanent_resident", label: "Permanent resident" },
+          { value: "other", label: "Other" },
+        ],
+      },
+      { kind: "text", key: "citizenshipOther", label: "Please describe", showIf: { key: "citizenship", equals: "other" } },
+      {
+        kind: "radio",
+        key: "descent",
+        label: "Are you directly descended from African people who were enslaved in the United States or the Caribbean?",
+        required: true,
+        options: YES_NO,
+        draft: "Eligibility question added for the portal; not on the 2026 form",
+      },
+      {
+        kind: "checks",
+        key: "heritage",
+        label: "Heritage (check all that apply)",
+        required: true,
+        options: [
+          { value: "black_african_american", label: "Black / African American" },
+          { value: "black_caribbean_american", label: "Black / Caribbean American" },
+          { value: "other", label: "Other" },
+        ],
+      },
+      { kind: "text", key: "heritageOther", label: "Please describe", showIf: { key: "heritage", equals: "other" } },
+      { kind: "heading", text: "Faith community", note: "These questions are optional. You may choose not to answer." },
+      {
+        kind: "radio",
+        key: "denomination",
+        label: "Religious denomination",
+        options: [
+          { value: "episcopalian", label: "Episcopalian" },
+          { value: "other", label: "Other" },
+          { value: "no_answer", label: "Choose not to respond" },
+        ],
+        draft: "How this counts in review is still to be confirmed by the committee",
+      },
+      { kind: "text", key: "denominationOther", label: "Please describe", showIf: { key: "denomination", equals: "other" } },
+      { kind: "text", key: "parish", label: "Name of your parish or place of worship (if any)" },
+      {
+        kind: "radio",
+        key: "gender",
+        label: "Gender (optional)",
+        options: [
+          { value: "male", label: "Male" },
+          { value: "female", label: "Female" },
+          { value: "non_binary", label: "Non-binary" },
+          { value: "no_answer", label: "Choose not to respond" },
+        ],
+        hint: "Collected for general information only. It does not affect your eligibility.",
+        draft: "Committee still deciding whether to keep this question",
+      },
+    ],
+  },
+  {
+    n: 2,
+    slug: "school",
+    title: "School and college",
+    built: true,
+    items: [
+      { kind: "heading", text: "High school" },
+      { kind: "text", key: "hsName", label: "Current or most recent high school", required: true },
+      { kind: "text", key: "hsAddress", label: "School address" },
+      { kind: "text", key: "hsGpa", label: "High school GPA", required: true },
+      { kind: "text", key: "hsGrad", label: "Graduation date (or expected)", required: true, inputType: "date" },
+      { kind: "textarea", key: "hsPrevious", label: "Other high schools you attended (if any)", rows: 2 },
+      {
+        kind: "radio",
+        key: "ged",
+        label: "High school equivalency (GED)",
+        options: [
+          { value: "yes", label: "Yes" },
+          { value: "no", label: "No" },
+          { value: "in_progress", label: "In progress" },
+        ],
+      },
+      { kind: "text", key: "gedDate", label: "Date issued", inputType: "date", showIf: { key: "ged", equals: "yes" } },
+      { kind: "list", key: "hsHonors", label: "Academic honors and awards", hint: "List up to five.", max: 5, itemLabel: "Honor" },
+
+      { kind: "heading", text: "College" },
+      {
+        kind: "radio",
+        key: "collegeStage",
+        label: "Which describes you?",
+        required: true,
+        options: [
+          { value: "first_time", label: "I am starting college for the first time" },
+          { value: "continuing", label: "I am already in college" },
+        ],
+      },
+
+      { kind: "heading", text: "Your college plans", showIf: { key: "collegeStage", equals: "first_time" } },
+      {
+        kind: "radio",
+        key: "collegeDecided",
+        label: "Have you chosen a college?",
+        showIf: { key: "collegeStage", equals: "first_time" },
+        options: [
+          { value: "decided", label: "Yes, I have decided" },
+          { value: "considering", label: "No, I am still deciding" },
+        ],
+      },
+      { kind: "text", key: "ftCollege", label: "College name", showIf: { key: "collegeDecided", equals: "decided" } },
+      { kind: "text", key: "ftLocation", label: "Location", showIf: { key: "collegeDecided", equals: "decided" } },
+      {
+        kind: "radio",
+        key: "ftAcceptance",
+        label: "Acceptance status",
+        showIf: { key: "collegeDecided", equals: "decided" },
+        options: [
+          { value: "accepted", label: "Accepted" },
+          { value: "not_yet", label: "Not yet accepted" },
+          { value: "waitlisted", label: "Waitlisted" },
+          { value: "other", label: "Other" },
+        ],
+      },
+      { kind: "list", key: "ftChoices", label: "Your top three choices", max: 3, itemLabel: "Choice", showIf: { key: "collegeDecided", equals: "considering" } },
+      { kind: "text", key: "ftStart", label: "When do you expect to start?", showIf: { key: "collegeStage", equals: "first_time" } },
+      { kind: "text", key: "ftMajor", label: "Intended major or area of study", showIf: { key: "collegeStage", equals: "first_time" } },
+      { kind: "textarea", key: "ftGoals", label: "Your educational and professional goals", hint: "A few sentences is fine.", rows: 4, showIf: { key: "collegeStage", equals: "first_time" } },
+
+      { kind: "heading", text: "Your college now", showIf: { key: "collegeStage", equals: "continuing" } },
+      { kind: "text", key: "ccCollege", label: "College or university", showIf: { key: "collegeStage", equals: "continuing" } },
+      { kind: "text", key: "ccLocation", label: "Location", showIf: { key: "collegeStage", equals: "continuing" } },
+      { kind: "text", key: "ccMajor", label: "Current major or area of study", showIf: { key: "collegeStage", equals: "continuing" } },
+      {
+        kind: "radio",
+        key: "ccYear",
+        label: "Year in college",
+        showIf: { key: "collegeStage", equals: "continuing" },
+        options: [
+          { value: "freshman", label: "Freshman (1st year)" },
+          { value: "sophomore", label: "Sophomore (2nd year)" },
+          { value: "junior", label: "Junior (3rd year)" },
+          { value: "senior", label: "Senior (4th year)" },
+          { value: "other", label: "Other" },
+        ],
+      },
+      { kind: "text", key: "ccGrad", label: "Expected graduation date", inputType: "date", showIf: { key: "collegeStage", equals: "continuing" } },
+      { kind: "text", key: "ccGpa", label: "Current GPA", showIf: { key: "collegeStage", equals: "continuing" } },
+      { kind: "list", key: "ccHonors", label: "College honors and awards", hint: "List up to five.", max: 5, itemLabel: "Honor", showIf: { key: "collegeStage", equals: "continuing" } },
+      { kind: "textarea", key: "ccGoals", label: "Your educational and professional goals", hint: "A few sentences is fine.", rows: 4, showIf: { key: "collegeStage", equals: "continuing" } },
+    ],
+  },
+  { n: 3, slug: "activities", title: "Activities and service", built: false, items: [] },
+  { n: 4, slug: "work", title: "Work and military service", blurb: "Skip if none", optional: true, built: false, items: [] },
+  { n: 5, slug: "essay", title: "Your essay", blurb: "Up to 500 words", built: false, items: [] },
+  { n: 6, slug: "people", title: "Who will send your papers", blurb: "Counselor and two recommenders", built: false, items: [] },
+  { n: 7, slug: "submit", title: "Review and submit", built: false, items: [] },
+];
+
+export function partByNumber(n: number): Part | undefined {
+  return PARTS.find((p) => p.n === n);
+}
+
+/** Derived answers the form can show or hide things from. */
+export function withDerived(answers: Answers): Answers {
+  const out: Answers = { ...answers };
+  const dob = typeof answers.dob === "string" ? answers.dob : "";
+  out._under18 = isUnder18(dob) ? "yes" : "no";
+  return out;
+}
+
+export function isUnder18(dob: string, today: Date = new Date()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return false;
+  const [y, m, d] = dob.split("-").map(Number);
+  const eighteenth = new Date(y + 18, m - 1, d);
+  return eighteenth.getTime() > today.getTime();
+}
+
+export function isVisible(item: Item, answers: Answers): boolean {
+  if (!item.showIf) return true;
+  const v = answers[item.showIf.key];
+  return Array.isArray(v) ? v.includes(item.showIf.equals) : v === item.showIf.equals;
+}
+
+function hasValue(v: string | string[] | undefined): boolean {
+  if (Array.isArray(v)) return v.some((s) => s.trim() !== "");
+  return typeof v === "string" && v.trim() !== "";
+}
+
+export type PartState = "done" | "in_progress" | "not_started";
+
+export function partState(part: Part, raw: Answers): PartState {
+  if (!part.built) return "not_started";
+  const answers = withDerived(raw);
+  const fields = part.items.filter((i): i is Field => i.kind !== "heading" && isVisible(i, answers));
+  const anyAnswer = fields.some((f) => hasValue(answers[f.key]));
+  const missing = fields.some((f) => f.required && !hasValue(answers[f.key]));
+  if (!anyAnswer) return "not_started";
+  return missing ? "in_progress" : "done";
+}
+
+/** Names the first required question still empty, for a friendly nudge. */
+export function firstMissing(part: Part, raw: Answers): string | null {
+  const answers = withDerived(raw);
+  for (const i of part.items) {
+    if (i.kind === "heading" || !isVisible(i, answers)) continue;
+    if (i.required && !hasValue(answers[i.key])) return i.label;
+  }
+  return null;
+}

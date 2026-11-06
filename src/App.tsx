@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from "react-router-dom";
 import { RequireAuth } from "./auth/RequireAuth";
 import { Layout } from "./components/Layout";
+import { ApplyPart } from "./pages/ApplyPart";
 import { Committee } from "./pages/Committee";
 import { Contact } from "./pages/Contact";
 import { Dates } from "./pages/Dates";
@@ -39,8 +40,9 @@ export function App() {
         <Route path="gallery" element={<Gallery />} />
         <Route path="*" element={<NotFound />} />
       </Route>
-      {/* Real signed-in start page (blank for now; the application itself is step 3) */}
+      {/* Signed-in application: checklist at /apply, one page per part at /apply/part/:n (step 3) */}
       <Route path="apply" element={<RequireAuth><StudentDashboard /></RequireAuth>} />
+      <Route path="apply/part/:n" element={<RequireAuth><ApplyPart /></RequireAuth>} />
       {/* Sample screen kept for design review only */}
       <Route path="sample-dashboard" element={<SampleDashboard />} />
     </Routes>

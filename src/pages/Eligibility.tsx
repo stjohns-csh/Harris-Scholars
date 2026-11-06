@@ -20,7 +20,9 @@ export function Eligibility() {
         <li>You have not received this award before.</li>
       </ul>
       <p>
-        <strong>You do not need to be a member of the Episcopal Church or any other religious group.</strong>
+        <strong>You do not need to be a member of the Episcopal Church or any other religious group to apply.</strong> Applicants who belong to an Episcopal parish receive some
+        additional consideration from the committee.{" "}
+        <DraftNote>The committee must confirm exactly how Episcopal membership counts, and approve this sentence</DraftNote>
       </p>
       <p>
         The committee looks for scholarly achievement, leadership, community involvement and a commitment to continuing education.

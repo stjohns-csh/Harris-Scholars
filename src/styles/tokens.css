@@ -42,8 +42,9 @@
   --radius-s: 3px;
   --radius-m: 2px;
   --radius-pill: 999px;
+  --radius-btn: 8px; /* buttons: rounded, decided Nov 6, 2026 */
   --touch: 44px; /* minimum height of anything tappable */
-  --touch-primary: 52px;
+  --touch-primary: 48px;
   --content-width: 1040px;
   --gutter: 20px;
 }
