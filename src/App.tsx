@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from "react-router-dom";
+import { RequireAuth } from "./auth/RequireAuth";
 import { Layout } from "./components/Layout";
 import { Contact } from "./pages/Contact";
 import { Dates } from "./pages/Dates";
@@ -8,6 +9,7 @@ import { Gallery } from "./pages/Gallery";
 import { Home } from "./pages/Home";
 import { PastRecipients } from "./pages/PastRecipients";
 import { SignIn } from "./pages/SignIn";
+import { SampleDashboard } from "./pages/SampleDashboard";
 import { StudentDashboard } from "./pages/StudentDashboard";
 
 function NotFound() {
@@ -35,8 +37,10 @@ export function App() {
         <Route path="gallery" element={<Gallery />} />
         <Route path="*" element={<NotFound />} />
       </Route>
-      {/* Sample signed-in screen; replaced by the real dashboard in step 3 */}
-      <Route path="apply" element={<StudentDashboard />} />
+      {/* Real signed-in start page (blank for now; the application itself is step 3) */}
+      <Route path="apply" element={<RequireAuth><StudentDashboard /></RequireAuth>} />
+      {/* Sample screen kept for design review only */}
+      <Route path="sample-dashboard" element={<SampleDashboard />} />
     </Routes>
   );
 }

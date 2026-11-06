@@ -1,4 +1,6 @@
-import { NavLink, Link, Outlet } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { NavLink, Link, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthProvider";
 import { DIOCESE, PROGRAM_NAME } from "../config";
 
 const NAV = [
@@ -12,6 +14,13 @@ const NAV = [
 ];
 
 export function Layout() {
+  // Public pages use the diocese look; signed-in pages (which do not use Layout) keep the Calm look.
+  useLayoutEffect(() => {
+    document.body.dataset.theme = "diocese";
+    return () => {
+      delete document.body.dataset.theme;
+    };
+  }, []);
   return (
     <>
       <a href="#main" className="skip-link">
@@ -54,6 +63,12 @@ export function Layout() {
 
 /** Signed-in screens: same header look, with the person's role under the wordmark. */
 export function SignedInHeader({ role }: { role: string }) {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  async function onSignOut() {
+    await signOut();
+    navigate("/");
+  }
   return (
     <header className="site-header">
       <div className="container inner">
@@ -63,9 +78,9 @@ export function SignedInHeader({ role }: { role: string }) {
             <span className="role-label">{role}</span>
           </span>
         </span>
-        <Link to="/" className="btn btn-secondary">
+        <button type="button" className="btn btn-secondary" onClick={onSignOut}>
           Sign out
-        </Link>
+        </button>
       </div>
     </header>
   );

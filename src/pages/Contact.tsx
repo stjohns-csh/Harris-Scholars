@@ -1,5 +1,5 @@
 import { DraftNote } from "../components/DraftNote";
-import { DIOCESE } from "../config";
+import { CONTACT_EMAIL, CONTACT_EMAIL_IS_TEMPORARY, DIOCESE } from "../config";
 
 export function Contact() {
   return (
@@ -10,7 +10,8 @@ export function Contact() {
         <dl className="facts">
           <dt>Email</dt>
           <dd>
-            [Program email to be confirmed] <DraftNote>Last year: HarrisScholars@dioceseli.org</DraftNote>
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>{" "}
+            {CONTACT_EMAIL_IS_TEMPORARY && <DraftNote>Temporary address; will become HarrisScholars@dioceseli.org</DraftNote>}
           </dd>
           <dt>By mail</dt>
           <dd>

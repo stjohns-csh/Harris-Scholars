@@ -1,4 +1,9 @@
 /*
+  TWO LOOKS, ONE FAMILY (decided November 6, 2026): same blue, purple, fonts, header band and buttons everywhere;
+  only the page background and the card bar differ.
+   - Calm (this :root block): signed-in working pages: applicant dashboard, counselor/reviewer/chair screens.
+   - Diocese (the body[data-theme="diocese"] block at the bottom): public pages, sign-in, and pages for
+     outside visitors. Colors sampled from dioceseli.org so the portal feels part of that site.
   Calm palette, chosen November 5, 2026.
   Every color in the portal comes from these tokens. Do not use raw hex values elsewhere.
   Contrast (text pairs) was computed and clears 4.5:1; the done badge is the tightest at 4.7:1,
@@ -10,31 +15,49 @@
   --surface: #ffffff; /* cards and header */
   --tint: #e8f3fc; /* banners, selected tabs */
   --line: #cfe5f7; /* decorative borders and dividers (about 1.2:1, never for form fields) */
-  --primary: #2b6cb0; /* main buttons, links */
-  --deep: #1f5a94; /* wordmark, in-progress, focus ring */
-  --ink: #1e2f40; /* text */
-  --muted: #4f6478; /* muted text, and outlines of form fields and buttons (6:1) */
+  --primary: #21529a; /* main buttons, links */
+  --deep: #21529a; /* wordmark, in-progress, focus ring */
+  --ink: #222222; /* text */
+  --muted: #555555; /* muted text, and outlines of form fields and buttons (6:1) */
 
   /* Status. Always paired with an icon and words, never color alone. */
   --done-fg: #1e7a45;
   --done-bg: #e3f4ea;
-  --progress-fg: #1f5a94;
+  --progress-fg: #21529a;
   --progress-bg: #e8f3fc;
-  --wait-fg: #4f6478;
+  --wait-fg: #555555;
   --wait-bg: #eef2f6;
   --alert-fg: #b42318;
   --alert-bg: #fdecea;
 
+  /* Shared across both looks (decided Nov 6, 2026): headings and the bar on top of cards */
+  --heading: #524f96;
+  --card-bar: #cfe5f7; /* soft on working pages; gold on public pages */
+
   /* Type */
-  --font-body: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Montserrat Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-head: "Source Serif 4", Georgia, "Times New Roman", serif;
 
   /* Shape and size */
-  --radius-s: 8px;
-  --radius-m: 12px;
+  --radius-s: 3px;
+  --radius-m: 2px;
   --radius-pill: 999px;
   --touch: 44px; /* minimum height of anything tappable */
   --touch-primary: 52px;
   --content-width: 1040px;
   --gutter: 20px;
+}
+
+/*
+  Diocese look, for public pages. The same family as Calm; only these values differ. Colors sampled from the dioceseli.org home page (Nov 6, 2026):
+  blue #21529A, purple #524F96, gold #D1AF49, light gray rules #DDDDDD.
+  Text contrast on white: ink 14:1, muted 7.4:1, blue 8.1:1, purple 7.6:1 (all clear 4.5:1).
+  Gold is decoration only, never text. Status colors keep their icons and words.
+*/
+body[data-theme="diocese"] {
+  --bg: #ffffff;
+  --tint: #eaf0f8;
+  --line: #dddddd;
+  --card-bar: #d1af49;
+  --wait-bg: #eeeeee;
 }

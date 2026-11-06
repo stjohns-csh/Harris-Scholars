@@ -25,3 +25,10 @@ export const KEY_DATES: KeyDate[] = [
   { date: "To confirm", event: "Headshot and short biography due from recipients (last year: June 10)", status: "To confirm" },
   { date: "To confirm", event: "Awards ceremony (last year: Juneteenth weekend, June 20)", status: "To confirm" },
 ];
+
+// Program contact address. TEMPORARY: the committee's own address (HarrisScholars@dioceseli.org)
+// is not available to us yet, so correspondence comes to Gideon. This is the only place to change it.
+// It can also be set per environment with VITE_CONTACT_EMAIL in .env.
+export const CONTACT_EMAIL: string =
+  (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) || "gideon@stjcsh.org";
+export const CONTACT_EMAIL_IS_TEMPORARY = CONTACT_EMAIL !== "HarrisScholars@dioceseli.org";

@@ -509,3 +509,24 @@ dl.facts dd {
     font-size: 1.75rem;
   }
 }
+
+/* ---- Shared by both looks: heading color, header band, card bar, buttons ---- */
+h1,
+h2,
+h3 {
+  color: var(--heading, inherit);
+}
+.site-header {
+  border-bottom: 8px solid var(--primary);
+}
+.card {
+  border-top: 6px solid var(--card-bar, var(--line));
+}
+.btn {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 0.9rem;
+}
+.site-footer {
+  border-top: 8px solid var(--primary);
+}
