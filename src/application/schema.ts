@@ -21,7 +21,7 @@ interface FieldBase {
 
 export type Field =
   | (FieldBase & { kind: "text"; inputType?: "text" | "email" | "tel" | "date"; autoComplete?: string })
-  | (FieldBase & { kind: "textarea"; rows?: number })
+  | (FieldBase & { kind: "textarea"; rows?: number; maxWords?: number })
   | (FieldBase & { kind: "radio"; options: { value: string; label: string }[] })
   | (FieldBase & { kind: "checks"; options: { value: string; label: string }[] })
   | (FieldBase & { kind: "list"; max: number; itemLabel: string });
@@ -50,6 +50,38 @@ const YES_NO = [
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" },
 ];
+
+function employer(n: number): Item[] {
+  const k = (s: string) => `e${n}${s}`;
+  const show = { key: "workHistory", equals: "some" };
+  return [
+    { kind: "heading", text: `Employer ${n}${n === 1 ? " (most recent first)" : ""}`, showIf: show },
+    { kind: "text", key: k("Name"), label: "Employer", showIf: show },
+    { kind: "text", key: k("Address"), label: "Employer address", showIf: show },
+    { kind: "text", key: k("Title"), label: "Job title", showIf: show },
+    { kind: "text", key: k("From"), label: "From (month and year)", showIf: show },
+    { kind: "text", key: k("To"), label: "To (month and year, or \"present\")", showIf: show },
+    {
+      kind: "radio",
+      key: k("Hours"),
+      label: "Hours",
+      showIf: show,
+      options: [
+        { value: "full_time", label: "Full-time" },
+        { value: "part_time", label: "Part-time" },
+      ],
+    },
+    { kind: "text", key: k("WeeklyHours"), label: "About how many hours a week?", showIf: { key: k("Hours"), equals: "part_time" } },
+    { kind: "textarea", key: k("Duties"), label: "What you did and what you achieved", rows: 3, showIf: show },
+  ];
+}
+
+export const ESSAY_MAX_WORDS = 500;
+
+export function wordCount(text: string): number {
+  const t = text.trim();
+  return t === "" ? 0 : t.split(/\s+/).length;
+}
 
 export const PARTS: Part[] = [
   {
@@ -230,9 +262,113 @@ export const PARTS: Part[] = [
       { kind: "textarea", key: "ccGoals", label: "Your educational and professional goals", hint: "A few sentences is fine.", rows: 4, showIf: { key: "collegeStage", equals: "continuing" } },
     ],
   },
-  { n: 3, slug: "activities", title: "Activities and service", built: false, items: [] },
-  { n: 4, slug: "work", title: "Work and military service", blurb: "Skip if none", optional: true, built: false, items: [] },
-  { n: 5, slug: "essay", title: "Your essay", blurb: "Up to 500 words", built: false, items: [] },
+  {
+    n: 3,
+    slug: "activities",
+    title: "Activities and service",
+    built: true,
+    items: [
+      { kind: "list", key: "faithService", label: "Service at your place of worship", hint: "List up to five. If this does not apply to you, leave it empty.", max: 5, itemLabel: "Activity" },
+      { kind: "list", key: "communityHobbies", label: "Community service, hobbies and interests", hint: "List up to five.", max: 5, itemLabel: "Activity" },
+      { kind: "list", key: "schoolVolunteer", label: "School and volunteer activities", hint: "School clubs, teams or volunteering, in or outside school. List up to five.", max: 5, itemLabel: "Activity" },
+    ],
+  },
+  {
+    n: 4,
+    slug: "work",
+    title: "Work and military service",
+    blurb: "Answer No if none",
+    optional: true,
+    built: true,
+    items: [
+      { kind: "heading", text: "Work" },
+      {
+        kind: "radio",
+        key: "workHistory",
+        label: "Have you had a job?",
+        required: true,
+        options: [
+          { value: "none", label: "No, I have not had a job" },
+          { value: "some", label: "Yes, I will list my jobs" },
+        ],
+        hint: "You may also send a résumé instead of filling in these boxes. [Draft: how a résumé is attached will come in step 4.]",
+      },
+      ...employer(1),
+      ...employer(2),
+      ...employer(3),
+      { kind: "heading", text: "Military service" },
+      {
+        kind: "radio",
+        key: "military",
+        label: "Have you served in the military?",
+        required: true,
+        options: [
+          { value: "none", label: "No" },
+          { value: "served", label: "Yes" },
+        ],
+      },
+      { kind: "text", key: "militaryBranch", label: "Branch of service", showIf: { key: "military", equals: "served" } },
+      { kind: "text", key: "militaryFrom", label: "From (month and year)", showIf: { key: "military", equals: "served" } },
+      { kind: "text", key: "militaryTo", label: "To (month and year)", showIf: { key: "military", equals: "served" } },
+    ],
+  },
+  {
+    n: 5,
+    slug: "essay",
+    title: "Your essay",
+    blurb: "Up to 500 words",
+    built: true,
+    items: [
+      {
+        kind: "radio",
+        key: "applicantType",
+        label: "Have you applied for this scholarship before?",
+        required: true,
+        options: [
+          { value: "new", label: "No, this is my first time" },
+          { value: "previous", label: "Yes, I have applied before" },
+        ],
+      },
+      {
+        kind: "radio",
+        key: "essayPrompt",
+        label: "Choose one question to answer",
+        required: true,
+        showIf: { key: "applicantType", equals: "previous" },
+        options: [
+          { value: "prompt1", label: "Define \"reparations\" and describe how the Black experience in America has impacted you personally, academically, or professionally." },
+          { value: "prompt2", label: "Reflecting on your experiences during the past 12 months, describe how this period has strengthened or changed your academic or career goals." },
+        ],
+        draft: "Prompts copied from the 2026 form; confirm for 2027",
+      },
+      {
+        kind: "heading",
+        text: "Your question",
+        note: "How have your education, employment experience, volunteer work, and/or extracurricular activities shaped who you are today and influenced your academic and career goals?",
+        showIf: { key: "applicantType", equals: "new" },
+      },
+      {
+        kind: "textarea",
+        key: "essay",
+        label: "Your essay",
+        hint: "Up to 500 words. Write it here or paste it in. It saves as you go.",
+        required: true,
+        rows: 14,
+        maxWords: ESSAY_MAX_WORDS,
+        showIf: { key: "applicantType", equals: "new" },
+      },
+      {
+        kind: "textarea",
+        key: "essay",
+        label: "Your essay",
+        hint: "Up to 500 words. Write it here or paste it in. It saves as you go.",
+        required: true,
+        rows: 14,
+        maxWords: ESSAY_MAX_WORDS,
+        showIf: { key: "applicantType", equals: "previous" },
+      },
+    ],
+  },
   { n: 6, slug: "people", title: "Who will send your papers", blurb: "Counselor and two recommenders", built: false, items: [] },
   { n: 7, slug: "submit", title: "Review and submit", built: false, items: [] },
 ];
@@ -267,6 +403,12 @@ function hasValue(v: string | string[] | undefined): boolean {
   return typeof v === "string" && v.trim() !== "";
 }
 
+function overLimit(f: Field, answers: Answers): boolean {
+  if (f.kind !== "textarea" || !f.maxWords) return false;
+  const v = answers[f.key];
+  return typeof v === "string" && wordCount(v) > f.maxWords;
+}
+
 export type PartState = "done" | "in_progress" | "not_started";
 
 export function partState(part: Part, raw: Answers): PartState {
@@ -274,7 +416,7 @@ export function partState(part: Part, raw: Answers): PartState {
   const answers = withDerived(raw);
   const fields = part.items.filter((i): i is Field => i.kind !== "heading" && isVisible(i, answers));
   const anyAnswer = fields.some((f) => hasValue(answers[f.key]));
-  const missing = fields.some((f) => f.required && !hasValue(answers[f.key]));
+  const missing = fields.some((f) => (f.required && !hasValue(answers[f.key])) || overLimit(f, answers));
   if (!anyAnswer) return "not_started";
   return missing ? "in_progress" : "done";
 }
@@ -285,6 +427,7 @@ export function firstMissing(part: Part, raw: Answers): string | null {
   for (const i of part.items) {
     if (i.kind === "heading" || !isVisible(i, answers)) continue;
     if (i.required && !hasValue(answers[i.key])) return i.label;
+    if (overLimit(i, answers)) return `${i.label} (over ${ESSAY_MAX_WORDS} words)`;
   }
   return null;
 }

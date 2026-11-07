@@ -1,5 +1,5 @@
 import { DraftNote } from "../components/DraftNote";
-import { isVisible, withDerived, type Answers, type Field, type Part } from "./schema";
+import { isVisible, withDerived, wordCount, type Answers, type Field, type Part } from "./schema";
 
 interface Props {
   part: Part;
@@ -51,10 +51,25 @@ function FieldView({ field, answers, onChange }: { field: Field; answers: Answer
   }
 
   if (field.kind === "textarea") {
+    const text = asString(value);
+    const words = wordCount(text);
+    const over = field.maxWords !== undefined && words > field.maxWords;
     return (
       <div className="field">
         <Label field={field} htmlFor={id} />
-        <textarea id={id} className="input textarea" rows={field.rows ?? 3} value={asString(value)} onChange={(e) => onChange({ [field.key]: e.target.value })} />
+        <textarea
+          id={id}
+          className="input textarea"
+          rows={field.rows ?? 3}
+          value={text}
+          aria-describedby={field.maxWords ? `${id}-count` : undefined}
+          onChange={(e) => onChange({ [field.key]: e.target.value })}
+        />
+        {field.maxWords && (
+          <span id={`${id}-count`} className={`word-count ${over ? "is-over" : ""}`} aria-live="polite">
+            {over ? `${words} words. That is ${words - field.maxWords} over the ${field.maxWords}-word limit.` : `${words} of ${field.maxWords} words`}
+          </span>
+        )}
       </div>
     );
   }

@@ -17,6 +17,14 @@ export interface ApplicationRow {
   status: string;
   answers: Answers;
   guardian_email: string | null;
+  essay: string | null;
+}
+
+/** The essay lives in its own column in the database; the form sees it as one more answer. */
+function withEssay(row: ApplicationRow): ApplicationRow {
+  const answers = { ...((row.answers ?? {}) as Answers) };
+  if (row.essay) answers.essay = row.essay;
+  return { ...row, answers };
 }
 
 export type SaveState = "idle" | "saving" | "saved" | "error";
@@ -36,7 +44,7 @@ export function useApplication() {
   const [problem, setProblem] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
 
-  const pending = useRef<{ answers: Answers; guardianEmail: string | null } | null>(null);
+  const pending = useRef<{ answers: Answers; guardianEmail: string | null; essay: string | null } | null>(null);
   const timer = useRef<number | null>(null);
   const appId = useRef<string | null>(null);
   const latest = useRef<ApplicationRow | null>(null);
@@ -66,7 +74,7 @@ export function useApplication() {
       setCycle(c);
       const { data: existing, error: appError } = await supabase
         .from("applications")
-        .select("id, track, status, answers, guardian_email")
+        .select("id, track, status, answers, guardian_email, essay")
         .eq("cycle_id", c.id)
         .eq("student_id", userId)
         .maybeSingle();
@@ -76,7 +84,7 @@ export function useApplication() {
       } else if (existing) {
         const row = existing as ApplicationRow;
         appId.current = row.id;
-        commit({ ...row, answers: (row.answers ?? {}) as Answers });
+        commit(withEssay(row));
       }
       setLoading(false);
     }
@@ -94,7 +102,7 @@ export function useApplication() {
     setSaveState("saving");
     const { error } = await supabase
       .from("applications")
-      .update({ answers: next.answers, guardian_email: next.guardianEmail })
+      .update({ answers: next.answers, guardian_email: next.guardianEmail, essay: next.essay })
       .eq("id", id);
     if (error) {
       setSaveState("error");
@@ -127,7 +135,11 @@ export function useApplication() {
       // Never store the derived "_under18" helper.
       delete merged._under18;
       const guardian = typeof merged.guardianEmail === "string" && merged.guardianEmail.trim() !== "" ? merged.guardianEmail.trim() : null;
-      pending.current = { answers: merged, guardianEmail: guardian };
+      // The essay has its own column (reviewers read it from there), so keep it out of the answers object.
+      const essay = typeof merged.essay === "string" ? merged.essay : null;
+      const stored: Answers = { ...merged };
+      delete stored.essay;
+      pending.current = { answers: stored, guardianEmail: guardian, essay: essay && essay.trim() !== "" ? essay : null };
       commit({ ...current, answers: merged, guardian_email: guardian });
       setSaveState("saving");
       if (timer.current) window.clearTimeout(timer.current);
@@ -146,7 +158,7 @@ export function useApplication() {
       const { data, error } = await supabase
         .from("applications")
         .insert({ cycle_id: cycle.id, student_id: userId, track, status: "draft", source: "portal" })
-        .select("id, track, status, answers, guardian_email")
+        .select("id, track, status, answers, guardian_email, essay")
         .single();
       if (error) {
         setProblem(
@@ -158,7 +170,7 @@ export function useApplication() {
       }
       const row = data as ApplicationRow;
       appId.current = row.id;
-      commit({ ...row, answers: (row.answers ?? {}) as Answers });
+      commit(withEssay(row));
     },
     [cycle, userId, commit],
   );
