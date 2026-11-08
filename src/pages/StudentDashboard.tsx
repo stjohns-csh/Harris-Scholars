@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "../auth/AuthProvider";
-import { PARTS, partState } from "../application/schema";
+import { PARTS, partState, reviewState, type PartState } from "../application/schema";
 import { useApplication } from "../application/useApplication";
 import { Button, ButtonLink } from "../components/Button";
 import { Checklist, type ChecklistItem } from "../components/ChecklistRow";
@@ -9,13 +9,9 @@ import { DraftNote } from "../components/DraftNote";
 import { SignedInHeader } from "../components/Layout";
 import { ProgressBar } from "../components/ProgressBar";
 import { TrackBadge } from "../components/StatusBadge";
+import { formatDay } from "../lib/dates";
 
 const TRACK_LABEL = { academic: "Academic track", vocational: "Vocational track" } as const;
-
-function formatDay(iso: string | null): string | null {
-  if (!iso) return null;
-  return new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric", year: "numeric" });
-}
 
 /** The applicant's home page after sign-in: the checklist of the seven parts. */
 export function StudentDashboard() {
@@ -92,7 +88,7 @@ export function StudentDashboard() {
                     </Button>
                   )}
                 </div>
-                <ChecklistCard answers={app.answers} />
+                <ChecklistCard answers={app.answers} status={app.status} />
               </>
             )}
           </div>
@@ -102,13 +98,21 @@ export function StudentDashboard() {
   );
 }
 
-function ChecklistCard({ answers }: { answers: Record<string, string | string[]> }) {
-  const states = PARTS.map((p) => partState(p, answers));
+function ChecklistCard({ answers, status }: { answers: Record<string, string | string[]>; status: string }) {
+  const submitted = status !== "draft" && status !== "needs_fix";
+  const states: PartState[] = [];
+  for (const p of PARTS) states.push(p.slug === "submit" ? reviewState(states, status) : partState(p, answers));
   const done = states.filter((s) => s === "done").length;
   const items: ChecklistItem[] = PARTS.map((p, i) => {
     const s = states[i];
+    const isSubmit = p.slug === "submit";
     const tone = s === "done" ? "done" : s === "in_progress" ? "progress" : "waiting";
-    const note = !p.built ? "Coming soon" : s === "done" ? "Done" : s === "in_progress" ? "In progress" : "Not started";
+    let note = !p.built ? "Coming soon" : s === "done" ? "Done" : s === "in_progress" ? "In progress" : "Not started";
+    let button = s === "done" ? "Review" : s === "in_progress" ? "Continue" : "Start";
+    if (isSubmit) {
+      note = submitted ? "Submitted" : status === "needs_fix" ? "Action needed" : s === "in_progress" ? "Ready to submit" : "Finish the parts above first";
+      button = submitted ? "View" : s === "in_progress" ? "Review and submit" : "Review";
+    }
     return {
       id: p.slug,
       label: `${p.n}. ${p.title}${p.blurb ? ` (${p.blurb.toLowerCase()})` : ""}`,
@@ -116,7 +120,7 @@ function ChecklistCard({ answers }: { answers: Record<string, string | string[]>
       note,
       action: p.built ? (
         <ButtonLink to={`/apply/part/${p.n}`} variant="secondary">
-          {s === "done" ? "Review" : s === "in_progress" ? "Continue" : "Start"}
+          {button}
         </ButtonLink>
       ) : undefined,
     };

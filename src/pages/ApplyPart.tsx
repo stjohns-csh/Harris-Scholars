@@ -1,18 +1,19 @@
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { PartForm } from "../application/PartForm";
+import { ReviewSubmit } from "../application/ReviewSubmit";
 import { PARTS, firstMissing, partByNumber } from "../application/schema";
 import { useApplication } from "../application/useApplication";
 import { Button } from "../components/Button";
 import { DeadlineBanner } from "../components/DeadlineBanner";
 import { SignedInHeader } from "../components/Layout";
 
-/** One part of the application. Saves as you type. */
+/** One part of the application. Saves as you type. The last part reviews and submits. */
 export function ApplyPart() {
   const { n } = useParams();
   const navigate = useNavigate();
   const { profile } = useAuth();
-  const { loading, app, problem, saveState, setAnswers, retry, saveNow } = useApplication();
+  const { loading, cycle, app, problem, saveState, setAnswers, retry, saveNow, submit } = useApplication();
   const part = partByNumber(Number(n));
   const roleLabel = profile?.role === "student" ? "Applicant" : (profile?.role ?? "Signed in");
 
@@ -24,8 +25,11 @@ export function ApplyPart() {
     navigate(path);
   }
 
+  const isSubmitPart = part.slug === "submit";
+  // After submitting, the database no longer accepts edits, so the form is shown for reading only.
+  const locked = app !== null && app.status !== "draft" && app.status !== "needs_fix";
   const next = PARTS.find((p) => p.n === part.n + 1 && p.built);
-  const missing = app ? firstMissing(part, app.answers) : null;
+  const missing = app && !isSubmitPart ? firstMissing(part, app.answers) : null;
 
   return (
     <>
@@ -54,35 +58,49 @@ export function ApplyPart() {
 
             {loading || !app ? (
               <p role="status">One moment…</p>
+            ) : isSubmitPart ? (
+              <ReviewSubmit app={app} cycle={cycle} problem={problem} submit={submit} />
             ) : (
               <>
-                <p className={`save-state ${saveState === "error" ? "is-error" : ""}`} role="status" aria-live="polite">
-                  {saveState === "saving" && "Saving…"}
-                  {saveState === "saved" && "Saved. You can leave and come back any time."}
-                  {saveState === "idle" && "Everything you type is saved automatically."}
-                  {saveState === "error" && (problem ?? "We could not save just now.")}
-                </p>
-                {saveState === "error" && (
-                  <div>
-                    <Button variant="secondary" onClick={retry}>
-                      Try saving again
-                    </Button>
-                  </div>
+                {locked ? (
+                  <p className="muted" role="status">
+                    You have submitted your application, so it can no longer be changed here. You can still read your answers.
+                  </p>
+                ) : (
+                  <>
+                    <p className={`save-state ${saveState === "error" ? "is-error" : ""}`} role="status" aria-live="polite">
+                      {saveState === "saving" && "Saving…"}
+                      {saveState === "saved" && "Saved. You can leave and come back any time."}
+                      {saveState === "idle" && "Everything you type is saved automatically."}
+                      {saveState === "error" && (problem ?? "We could not save just now.")}
+                    </p>
+                    {saveState === "error" && (
+                      <div>
+                        <Button variant="secondary" onClick={retry}>
+                          Try saving again
+                        </Button>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 <div className="card">
-                  <PartForm part={part} answers={app.answers} onChange={setAnswers} />
+                  <fieldset disabled={locked} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+                    <PartForm part={part} answers={app.answers} onChange={setAnswers} />
+                  </fieldset>
                 </div>
 
-                {missing && <p className="small muted">Still to answer: {missing}. You can come back to it.</p>}
+                {!locked && missing && <p className="small muted">Still to answer: {missing}. You can come back to it.</p>}
 
                 <div className="form-actions">
                   <Button variant="secondary" large onClick={() => void go("/apply")}>
                     Back
                   </Button>
-                  <Button large onClick={() => void go(next ? `/apply/part/${next.n}` : "/apply")}>
-                    Save and continue
-                  </Button>
+                  {!locked && (
+                    <Button large onClick={() => void go(next ? `/apply/part/${next.n}` : "/apply")}>
+                      Save and continue
+                    </Button>
+                  )}
                 </div>
               </>
             )}

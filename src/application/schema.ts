@@ -76,6 +76,26 @@ function employer(n: number): Item[] {
   ];
 }
 
+function recommender(n: 1 | 2): Item[] {
+  const k = (s: string) => `r${n}${s}`;
+  return [
+    {
+      kind: "heading",
+      text: n === 1 ? "First recommender" : "Second recommender",
+      note:
+        n === 1
+          ? "Choose someone who knows your schooling, character and potential, such as a teacher, professor, counselor, employer, community leader or pastor. Please do not choose a family member or relative."
+          : "Again, please choose someone who is not a family member or relative.",
+    },
+    { kind: "text", key: k("Name"), label: "Full name", required: true },
+    { kind: "text", key: k("Relationship"), label: "How do they know you?", hint: "For example: my English teacher, or my supervisor at work.", required: true },
+    { kind: "text", key: k("Title"), label: "Their position or title" },
+    { kind: "text", key: k("Org"), label: "Their school or organization" },
+    { kind: "text", key: k("Email"), label: "Their email address", required: true, inputType: "email" },
+    { kind: "text", key: k("Phone"), label: "Their phone number", inputType: "tel" },
+  ];
+}
+
 export const ESSAY_MAX_WORDS = 500;
 
 export function wordCount(text: string): number {
@@ -369,8 +389,39 @@ export const PARTS: Part[] = [
       },
     ],
   },
-  { n: 6, slug: "people", title: "Who will send your papers", blurb: "Counselor and two recommenders", built: false, items: [] },
-  { n: 7, slug: "submit", title: "Review and submit", built: false, items: [] },
+  {
+    n: 6,
+    slug: "people",
+    title: "Who will send your papers",
+    blurb: "Counselor and two recommenders",
+    built: true,
+    items: [
+      {
+        kind: "heading",
+        text: "Who sends your transcript",
+        note: "We will email each person on this page a private link to send their part. You will never see the letters; you will see whether each one has arrived. Please let them know to expect our email.",
+      },
+      {
+        kind: "text",
+        key: "counselorName",
+        label: "Name of the person who will send your transcript",
+        hint: "This is usually your school counselor. If you are already in college, it may be the registrar's office or your advisor. We need your most recent transcript from the school you attend now.",
+        required: true,
+      },
+      { kind: "text", key: "counselorTitle", label: "Their position or title" },
+      {
+        kind: "text",
+        key: "counselorEmail",
+        label: "Their email address",
+        required: true,
+        inputType: "email",
+        draft: "When these emails are sent is decided in step 4",
+      },
+      ...recommender(1),
+      ...recommender(2),
+    ],
+  },
+  { n: 7, slug: "submit", title: "Review and submit", built: true, items: [] },
 ];
 
 export function partByNumber(n: number): Part | undefined {
@@ -412,7 +463,7 @@ function overLimit(f: Field, answers: Answers): boolean {
 export type PartState = "done" | "in_progress" | "not_started";
 
 export function partState(part: Part, raw: Answers): PartState {
-  if (!part.built) return "not_started";
+  if (!part.built || part.slug === "submit") return "not_started";
   const answers = withDerived(raw);
   const fields = part.items.filter((i): i is Field => i.kind !== "heading" && isVisible(i, answers));
   const anyAnswer = fields.some((f) => hasValue(answers[f.key]));
@@ -430,4 +481,60 @@ export function firstMissing(part: Part, raw: Answers): string | null {
     if (overLimit(i, answers)) return `${i.label} (over ${ESSAY_MAX_WORDS} words)`;
   }
   return null;
+}
+
+/** The last part is not a form. It is done once submitted, and ready when every part before it is done. */
+export function reviewState(earlier: PartState[], status: string): PartState {
+  if (status !== "draft" && status !== "needs_fix") return "done";
+  return earlier.every((x) => x === "done") ? "in_progress" : "not_started";
+}
+
+export interface Problem {
+  part: number;
+  message: string;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function text(v: string | string[] | undefined): string {
+  return typeof v === "string" ? v.trim() : "";
+}
+
+/**
+ * Everything that must be put right before the application can be submitted, with the part it belongs to.
+ * The same rules the checklist uses, plus email checks. An empty list means the application may be submitted.
+ */
+export function submitProblems(raw: Answers): Problem[] {
+  const answers = withDerived(raw);
+  const out: Problem[] = [];
+  for (const part of PARTS) {
+    if (!part.built) continue;
+    let section = "";
+    for (const item of part.items) {
+      if (!isVisible(item, answers)) continue;
+      if (item.kind === "heading") {
+        section = item.text;
+        continue;
+      }
+      const name = part.n === 6 && section ? `${section}: ${item.label}` : item.label;
+      const v = answers[item.key];
+      if (item.required && !hasValue(v)) {
+        out.push({ part: part.n, message: `${name} has not been answered yet.` });
+      } else if (overLimit(item, answers)) {
+        out.push({ part: part.n, message: `${name} is over the ${item.kind === "textarea" ? item.maxWords : ""}-word limit.` });
+      } else if (item.kind === "text" && item.inputType === "email" && text(v) !== "" && !EMAIL_RE.test(text(v))) {
+        out.push({ part: part.n, message: `${name} does not look like an email address.` });
+      }
+    }
+  }
+  const mine = text(answers.contactEmail).toLowerCase();
+  const first = text(answers.r1Email).toLowerCase();
+  const second = text(answers.r2Email).toLowerCase();
+  if (first !== "" && first === second) {
+    out.push({ part: 6, message: "Your two recommenders need different email addresses." });
+  }
+  if (mine !== "" && (first === mine || second === mine)) {
+    out.push({ part: 6, message: "A recommender's email address is the same as yours. Please use their own address." });
+  }
+  return out;
 }

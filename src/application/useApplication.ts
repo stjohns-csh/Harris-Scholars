@@ -9,6 +9,7 @@ export interface Cycle {
   is_open: boolean;
   opens_at: string | null;
   deadline_at: string;
+  fix_window_ends_at: string | null;
 }
 
 export interface ApplicationRow {
@@ -18,7 +19,13 @@ export interface ApplicationRow {
   answers: Answers;
   guardian_email: string | null;
   essay: string | null;
+  pledge_name: string | null;
+  pledge_signed_at: string | null;
+  submitted_at: string | null;
+  problem_message: string | null;
 }
+
+const APPLICATION_COLUMNS = "id, track, status, answers, guardian_email, essay, pledge_name, pledge_signed_at, submitted_at, problem_message";
 
 /** The essay lives in its own column in the database; the form sees it as one more answer. */
 function withEssay(row: ApplicationRow): ApplicationRow {
@@ -61,7 +68,7 @@ export function useApplication() {
       setLoading(true);
       const { data: cycles, error: cycleError } = await supabase
         .from("cycles")
-        .select("id, year, is_open, opens_at, deadline_at")
+        .select("id, year, is_open, opens_at, deadline_at, fix_window_ends_at")
         .order("year", { ascending: false })
         .limit(1);
       if (!active) return;
@@ -74,7 +81,7 @@ export function useApplication() {
       setCycle(c);
       const { data: existing, error: appError } = await supabase
         .from("applications")
-        .select("id, track, status, answers, guardian_email, essay")
+        .select(APPLICATION_COLUMNS)
         .eq("cycle_id", c.id)
         .eq("student_id", userId)
         .maybeSingle();
@@ -158,7 +165,7 @@ export function useApplication() {
       const { data, error } = await supabase
         .from("applications")
         .insert({ cycle_id: cycle.id, student_id: userId, track, status: "draft", source: "portal" })
-        .select("id, track, status, answers, guardian_email, essay")
+        .select(APPLICATION_COLUMNS)
         .single();
       if (error) {
         setProblem(
@@ -193,5 +200,37 @@ export function useApplication() {
     await flush();
   }, [flush]);
 
-  return { loading, cycle, app, problem, saveState, setAnswers, retry, saveNow, start, changeTrack };
+  /**
+   * Submit the application with the typed name on the honor pledge. Saves any typing first, and does nothing
+   * if that save did not go through. The database decides whether submitting is allowed (the deadline, the
+   * status), and its refusal is shown as a friendly message.
+   */
+  const submit = useCallback(
+    async (pledgeName: string): Promise<boolean> => {
+      const id = appId.current;
+      if (!id) return false;
+      if (timer.current) window.clearTimeout(timer.current);
+      await flush();
+      if (pending.current) {
+        setProblem("We could not save your latest changes, so we have not submitted yet. Please check your connection and try again.");
+        return false;
+      }
+      setProblem(null);
+      const { data, error } = await supabase
+        .from("applications")
+        .update({ status: "submitted", pledge_name: pledgeName.trim(), pledge_signed_at: new Date().toISOString() })
+        .eq("id", id)
+        .select(APPLICATION_COLUMNS)
+        .single();
+      if (error || !data) {
+        setProblem("We could not submit just now. Your answers are safe. Please try again in a moment. If it keeps happening, please contact us.");
+        return false;
+      }
+      commit(withEssay(data as ApplicationRow));
+      return true;
+    },
+    [flush, commit],
+  );
+
+  return { loading, cycle, app, problem, saveState, setAnswers, retry, saveNow, start, changeTrack, submit };
 }
