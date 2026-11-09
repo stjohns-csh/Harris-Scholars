@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import { DeadlineAlertBar } from "../components/DeadlineAlertBar";
 import { StatusBadge } from "../components/StatusBadge";
 import { CONTACT_EMAIL, DIOCESE, PROGRAM_NAME } from "../config";
 import { supabase, supabaseReady } from "../lib/supabase";
@@ -13,6 +14,8 @@ interface Item {
   kind: "transcript" | "letter";
   slot: number;
   state: "waiting" | "uploaded" | "problem";
+  file_name: string | null;
+  received_at: string | null;
 }
 interface Home {
   items: Item[];
@@ -34,16 +37,48 @@ function longDate(iso: string | null): string {
   });
 }
 
+function sizeText(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function receivedText(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("en-US", {
+    timeZone: "America/New_York",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function ItemCard({ item, token, onChanged }: { item: Item; token: string; onChanged: (message: string) => void }) {
   const id = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [chosen, setChosen] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const urlRef = useRef("");
   const what = item.kind === "letter" ? "recommendation letter" : "transcript";
   const received = item.state === "uploaded";
 
-  async function onPick(file: File | undefined) {
+  // The preview is made from the file on this device. Nothing is sent until the person presses "Send this file".
+  function clearChoice() {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = "";
+    setPreviewUrl("");
+    setChosen(null);
+  }
+  useEffect(() => () => {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+  }, []);
+
+  function onPick(file: File | undefined) {
     if (!file) return;
     setError("");
+    clearChoice();
     if (!ALLOWED_TYPES.includes(file.type)) {
       setError("We can accept a PDF, JPG or PNG file. Please choose one of those.");
       return;
@@ -52,16 +87,26 @@ function ItemCard({ item, token, onChanged }: { item: Item; token: string; onCha
       setError("That file is larger than 10 MB. Please upload a smaller file.");
       return;
     }
+    const url = URL.createObjectURL(file);
+    urlRef.current = url;
+    setPreviewUrl(url);
+    setChosen(file);
+  }
+
+  async function send() {
+    if (!chosen) return;
+    setError("");
     setBusy(true);
     const form = new FormData();
     form.append("token", token);
     form.append("request_id", item.request_id);
-    form.append("file", file);
+    form.append("file", chosen);
     try {
       const { data, error: fnError } = await supabase.functions.invoke("uploader-upload", { body: form });
       if (fnError || !data || data.ok !== true) {
         setError((data && data.problem) || `Something went wrong. Please try again, or write to ${CONTACT_EMAIL}.`);
       } else {
+        clearChoice();
         onChanged(data.receipt === "sent" ? "Thank you. We received it, and a receipt is on its way to your email." : "Thank you. We received it.");
       }
     } catch {
@@ -70,10 +115,10 @@ function ItemCard({ item, token, onChanged }: { item: Item; token: string; onCha
     setBusy(false);
   }
 
-  const picker = (
+  const picker = (label: string, className: string) => (
     <>
-      <label htmlFor={id} className={received ? "btn btn-secondary" : "btn btn-primary btn-block"} style={{ cursor: "pointer" }}>
-        {busy ? "Uploading…" : received ? "Upload a different file" : "Choose a file"}
+      <label htmlFor={id} className={className} style={{ cursor: busy ? "default" : "pointer" }}>
+        {label}
       </label>
       <input
         id={id}
@@ -82,7 +127,7 @@ function ItemCard({ item, token, onChanged }: { item: Item; token: string; onCha
         accept="application/pdf,image/jpeg,image/png"
         disabled={busy}
         onChange={(e) => {
-          void onPick(e.target.files?.[0]);
+          onPick(e.target.files?.[0]);
           e.target.value = "";
         }}
       />
@@ -104,18 +149,49 @@ function ItemCard({ item, token, onChanged }: { item: Item; token: string; onCha
           <StatusBadge tone="waiting">Waiting on you</StatusBadge>
         )}
       </div>
-      {!received && (
+
+      {chosen ? (
+        <div className="upload-box">
+          <strong>
+            Please check this is the right {what} for {item.student}.
+          </strong>
+          {chosen.type.startsWith("image/") ? (
+            <img src={previewUrl} alt={`Preview of ${chosen.name}`} className="send-preview" />
+          ) : (
+            <a href={previewUrl} target="_blank" rel="noopener noreferrer">
+              Open the file to check it
+            </a>
+          )}
+          <span className="small muted">
+            {chosen.name} ({sizeText(chosen.size)})
+          </span>
+          <span>You are about to send this for {item.student}.</span>
+          <button type="button" className="btn btn-primary btn-block" onClick={() => void send()} disabled={busy}>
+            {busy ? "Sending…" : "Send this file"}
+          </button>
+          {picker("Choose a different file", "btn btn-secondary")}
+        </div>
+      ) : received ? (
+        <>
+          {item.received_at && (
+            <div className="small muted">
+              Received {receivedText(item.received_at)}
+              {item.file_name ? `: ${item.file_name}` : ""}
+            </div>
+          )}
+          <div>{picker("Upload a different file", "btn btn-secondary")}</div>
+        </>
+      ) : (
         <div className="upload-box">
           <span>
             {item.kind === "transcript"
               ? "Upload the student's most recent transcript from the school they attend now."
               : "Upload your recommendation letter for this student."}
           </span>
-          {picker}
-          <span className="hint">PDF, JPG or PNG, up to 10 MB. A phone photo works.</span>
+          {picker("Choose a file", "btn btn-primary btn-block")}
+          <span className="hint">PDF, JPG or PNG, up to 10 MB. A phone photo works. You will see the file before it is sent.</span>
         </div>
       )}
-      {received && <div>{picker}</div>}
       <div aria-live="polite" role="status" className="small">
         {error && <span style={{ color: "var(--alert, #B42318)" }}>{error}</span>}
       </div>
@@ -160,6 +236,15 @@ export function SendPage() {
 
   return (
     <>
+      {state === "ok" && home && (
+        <DeadlineAlertBar
+          deadlineAt={home.deadline_at}
+          fixEndsAt={home.expires_at}
+          todo={home.items
+            .filter((i) => i.state !== "uploaded")
+            .map((i) => `the ${i.kind === "letter" ? "recommendation letter" : "transcript"} for ${i.student}`)}
+        />
+      )}
       <header className="site-header">
         <div className="container inner">
           <span className="wordmark">

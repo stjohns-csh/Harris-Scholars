@@ -32,3 +32,6 @@ export const KEY_DATES: KeyDate[] = [
 export const CONTACT_EMAIL: string =
   (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) || "gideon@stjcsh.org";
 export const CONTACT_EMAIL_IS_TEMPORARY = CONTACT_EMAIL !== "HarrisScholars@dioceseli.org";
+
+// The red reminder bar appears this many days before the deadline (only while something is still outstanding). Agreed Nov 8, 2026: 10 days.
+export const ALERT_DAYS = 10;

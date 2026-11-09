@@ -73,12 +73,31 @@ Deno.serve(async (req: Request) => {
       const a = byId.get(r.application_id);
       const answers = (a.answers ?? {}) as Record<string, unknown>;
       const student = (clean(answers.firstName, 60) + ' ' + clean(answers.lastName, 60)).trim() || 'A student';
-      return { request_id: r.id, student, kind: r.kind, slot: r.slot, state: r.state };
+      return { request_id: r.id, student, kind: r.kind, slot: r.slot, state: r.state, app_id: r.application_id, file_name: null as string | null, received_at: null as string | null };
     });
   if (items.length === 0) return reply({ ok: false });
+
+  // For items already received: the file's name and when it arrived (never the file itself).
+  for (const it of items) {
+    if (it.state !== 'uploaded') continue;
+    const folder = it.kind === 'letter' ? 'letters' : 'transcript';
+    const prefix = it.app_id + '/' + folder + '/slot' + it.slot + '-';
+    const { data: f } = await admin
+      .from('files')
+      .select('original_name, created_at')
+      .eq('application_id', it.app_id)
+      .like('storage_path', prefix + '%')
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (f && f.length > 0) {
+      it.file_name = f[0].original_name ?? null;
+      it.received_at = f[0].created_at ?? null;
+    }
+  }
 
   const firstApp = byId.get(list.find((r: { application_id: string }) => byId.has(r.application_id)).application_id);
   const { data: cycle } = await admin.from('cycles').select('deadline_at').eq('id', firstApp.cycle_id).maybeSingle();
 
-  return reply({ ok: true, items, deadline_at: cycle?.deadline_at ?? null, expires_at: link.expires_at });
+  const outItems = items.map(({ app_id: _a, ...rest }) => rest);
+  return reply({ ok: true, items: outItems, deadline_at: cycle?.deadline_at ?? null, expires_at: link.expires_at });
 });

@@ -7,6 +7,8 @@ import { sendRequests } from "../application/sendRequests";
 import { useApplication } from "../application/useApplication";
 import { Button } from "../components/Button";
 import { DeadlineBanner } from "../components/DeadlineBanner";
+import { PapersStatus } from "../components/PapersStatus";
+import { StudentAlertBar } from "../components/StudentAlertBar";
 import { SignedInHeader } from "../components/Layout";
 
 /** One part of the application. Saves as you type. The last part reviews and submits. */
@@ -48,6 +50,7 @@ export function ApplyPart() {
 
   return (
     <>
+      <StudentAlertBar cycle={cycle} app={app} checklistLink />
       <SignedInHeader role={roleLabel} />
       <main id="main" tabIndex={-1}>
         <div className="container page" style={{ maxWidth: 640 }}>
@@ -104,6 +107,8 @@ export function ApplyPart() {
                     <PartForm part={part} answers={app.answers} onChange={setAnswers} />
                   </fieldset>
                 </div>
+
+                {part.slug === "people" && <PapersStatus applicationId={app.id} locked={locked} />}
 
                 {!locked && missing && <p className="small muted">Still to answer: {missing}. You can come back to it.</p>}
 

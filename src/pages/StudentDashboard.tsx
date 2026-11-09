@@ -6,6 +6,8 @@ import { Button, ButtonLink } from "../components/Button";
 import { Checklist, type ChecklistItem } from "../components/ChecklistRow";
 import { DeadlineBanner } from "../components/DeadlineBanner";
 import { DraftNote } from "../components/DraftNote";
+import { PapersStatus } from "../components/PapersStatus";
+import { StudentAlertBar } from "../components/StudentAlertBar";
 import { SignedInHeader } from "../components/Layout";
 import { ProgressBar } from "../components/ProgressBar";
 import { TrackBadge } from "../components/StatusBadge";
@@ -22,6 +24,7 @@ export function StudentDashboard() {
 
   return (
     <>
+      <StudentAlertBar cycle={cycle} app={app} />
       <SignedInHeader role={roleLabel} />
       <main id="main" tabIndex={-1}>
         <div className="container page" style={{ maxWidth: 640 }}>
@@ -89,6 +92,7 @@ export function StudentDashboard() {
                   )}
                 </div>
                 <ChecklistCard answers={app.answers} status={app.status} />
+                <PapersStatus applicationId={app.id} locked={app.status !== "draft" && app.status !== "needs_fix"} />
               </>
             )}
           </div>
