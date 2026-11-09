@@ -11,6 +11,7 @@ import { Faq } from "./pages/Faq";
 import { Gallery } from "./pages/Gallery";
 import { Home } from "./pages/Home";
 import { PastRecipients } from "./pages/PastRecipients";
+import { SendPage } from "./pages/SendPage";
 import { SignIn } from "./pages/SignIn";
 import { SampleDashboard } from "./pages/SampleDashboard";
 import { StudentDashboard } from "./pages/StudentDashboard";
@@ -56,6 +57,8 @@ export function App() {
         {/* Signed-in application: checklist at /apply, one page per part at /apply/part/:n (step 3) */}
         <Route path="apply" element={<RequireAuth><StudentDashboard /></RequireAuth>} />
         <Route path="apply/part/:n" element={<RequireAuth><ApplyPart /></RequireAuth>} />
+        {/* Counselor and recommender personal link: no account, no sign-in */}
+        <Route path="send/:token" element={<SendPage />} />
         {/* Sample screen kept for design review only */}
         <Route path="sample-dashboard" element={<SampleDashboard />} />
       </Routes>

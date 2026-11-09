@@ -627,3 +627,14 @@ fieldset.field legend {
   color: var(--alert-fg);
   font-weight: 600;
 }
+
+/* Counselor and recommender page (/send/:token) */
+.send-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.send-name {
+  font-size: 1.125rem;
+}
