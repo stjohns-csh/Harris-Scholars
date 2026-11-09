@@ -3,7 +3,7 @@
 //   npm run test:rls
 //
 // Limits: PGlite is Postgres, but Supabase's own pieces (auth, storage, PostgREST) are stubbed here.
-// This checks the rules in 0001_core.sql. It does not cover 0002_storage.sql or real sign-in.
+// This checks the rules in 0001_core.sql, 0004 and 0005 (résumé). It does not cover 0002_storage.sql, 0006 or real sign-in.
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,8 @@ await db.exec(`
   alter default privileges in schema public grant all on sequences to anon, authenticated;
 `);
 await db.exec(read("migrations/0001_core.sql"));
+await db.exec(read("migrations/0004_resume_kind.sql"));
+await db.exec(read("migrations/0005_student_resume.sql"));
 
 const U = {
   studentA: "00000000-0000-0000-0000-00000000000a",
@@ -108,10 +110,22 @@ await denied("student cannot move an application to another student", U.studentA
   "update applications set student_id = $2 where id = $1", [appA, U.studentB]);
 await as(U.studentA, "update applications set essay = 'my essay' where id = $1", [appA]);
 check("student can edit their draft", (await db.query("select essay from applications where id = $1", [appA])).rows[0].essay === "my essay");
+// ---- Résumé (migrations 0004 and 0005): a student may attach one to their own draft, never a letter
+const ins = "insert into files (application_id, kind, storage_path, student_uploaded, uploaded_by_user) values ($1, $2, $3, true, $4)";
+await as(U.studentA, ins, [appA, "resume", "x/resume/r.pdf", U.studentA]);
+check("student can attach a résumé to their own draft", (await db.query("select count(*)::int as n from files where kind = 'resume'")).rows[0].n === 1);
+check("student sees their own résumé", (await count(U.studentA, "select id from files where kind = 'resume'")) === 1);
+check("another student cannot see that résumé", (await count(U.studentB, "select id from files where kind = 'resume'")) === 0);
+await denied("student cannot attach a résumé to someone else's application", U.studentB, ins, [appA, "resume", "x/resume/r2.pdf", U.studentB]);
+await denied("student cannot add a letter", U.studentA, ins, [appA, "letter", "x/letters/z.pdf", U.studentA]);
+await denied("student cannot add a file claiming to be another student's upload", U.studentA, ins, [appA, "resume", "x/resume/r3.pdf", U.studentB]);
+
 await as(U.studentA, "update applications set status = 'submitted' where id = $1", [appA]);
 const submitted = (await db.query("select status, submitted_at from applications where id = $1", [appA])).rows[0];
 check("student can submit, and the time is recorded", submitted.status === "submitted" && submitted.submitted_at !== null);
 await denied("student cannot edit after submitting", U.studentA, "update applications set essay = 'changed' where id = $1", [appA]);
+await denied("student cannot attach a résumé after submitting", U.studentA, ins, [appA, "resume", "x/resume/late.pdf", U.studentA]);
+await db.query("delete from files where kind = 'resume'"); // keep the later "transcript only" check about the seeded files
 await denied("student cannot make themselves chair", U.studentA, "update profiles set role = 'chair' where id = $1", [U.studentA]);
 await denied("student cannot insert a chair profile", U.studentB, "insert into profiles (id, role) values ($1, 'chair')", ["00000000-0000-0000-0000-0000000000ee"]);
 const sFiles = (await as(U.studentA, "select kind from files")).rows.map((r) => r.kind);
