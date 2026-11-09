@@ -2,7 +2,8 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { PartForm } from "../application/PartForm";
 import { ReviewSubmit } from "../application/ReviewSubmit";
-import { PARTS, firstMissing, partByNumber } from "../application/schema";
+import { PARTS, firstMissing, partByNumber, partState } from "../application/schema";
+import { sendRequests } from "../application/sendRequests";
 import { useApplication } from "../application/useApplication";
 import { Button } from "../components/Button";
 import { DeadlineBanner } from "../components/DeadlineBanner";
@@ -23,6 +24,20 @@ export function ApplyPart() {
   async function go(path: string) {
     await saveNow();
     navigate(path);
+  }
+
+  // After part 6 the people are emailed their links (the server skips anyone already emailed). Not awaited:
+  // the student moves on at once, and the call is repeated after submitting in case it did not go through.
+  async function continueFrom(path: string) {
+    await saveNow();
+    if (part && part.slug === "people" && app && partState(part, app.answers) === "done") void sendRequests(app.id);
+    navigate(path);
+  }
+
+  async function submitAndSend(pledgeName: string): Promise<boolean> {
+    const ok = await submit(pledgeName);
+    if (ok && app) void sendRequests(app.id);
+    return ok;
   }
 
   const isSubmitPart = part.slug === "submit";
@@ -59,7 +74,7 @@ export function ApplyPart() {
             {loading || !app ? (
               <p role="status">One moment…</p>
             ) : isSubmitPart ? (
-              <ReviewSubmit app={app} cycle={cycle} problem={problem} submit={submit} />
+              <ReviewSubmit app={app} cycle={cycle} problem={problem} submit={submitAndSend} />
             ) : (
               <>
                 {locked ? (
@@ -97,7 +112,7 @@ export function ApplyPart() {
                     Back
                   </Button>
                   {!locked && (
-                    <Button large onClick={() => void go(next ? `/apply/part/${next.n}` : "/apply")}>
+                    <Button large onClick={() => void continueFrom(next ? `/apply/part/${next.n}` : "/apply")}>
                       Save and continue
                     </Button>
                   )}
