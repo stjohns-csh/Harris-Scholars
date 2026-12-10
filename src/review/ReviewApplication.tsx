@@ -138,63 +138,7 @@ export function ReviewApplication() {
             </div>
           )}
           <FaithCard answers={app.answers} />
-          <AnswerList answers={app.answers} />
-
-          <section className="card stack">
-            <h2 style={{ margin: 0 }}>Essay</h2>
-            {app.essay ? (
-              <>
-                <p className="hint" style={{ margin: 0 }}>
-                  {wordCount(app.essay)} words
-                </p>
-                <div className="essay-text">
-                  {app.essay.split(/\n{2,}/).map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p>No essay text is on file. If the essay was a scan, open it in the files below.</p>
-            )}
-          </section>
-
-          <section className="card stack">
-            <h2 style={{ margin: 0 }}>Transcript and letters</h2>
-            <ul className="plain-list">
-              {requests.map((r) => (
-                <li key={r.id}>
-                  <strong>
-                    {r.kind === "transcript" ? "Transcript" : "Recommendation letter"}
-                    {r.entered_name ? ` from ${r.entered_name}` : ""}
-                  </strong>
-                  <br />
-                  <span className="hint">{r.state === "uploaded" ? "Received" : "Not received yet"}</span>
-                </li>
-              ))}
-            </ul>
-            <ul className="plain-list">
-              {files.map((f) => (
-                <li key={f.id} className="row" style={{ alignItems: "center" }}>
-                  <FileIcon />
-                  {f.url ? (
-                    <a href={f.url} target="_blank" rel="noopener noreferrer">
-                      {kindLabel(f.kind)}: {f.original_name || "open file"}
-                    </a>
-                  ) : (
-                    <span>
-                      {kindLabel(f.kind)}: {f.original_name || "file"} (we could not make a link)
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <p className="hint">Links open the original file and stop working after an hour. Reload the page for fresh links.</p>
-            <div>
-              <ButtonLink to={`/review/${app.id}/print`} variant="secondary">
-                Print the whole application
-              </ButtonLink>
-            </div>
-          </section>
+          <AnswerList answers={app.answers} toPart={3} />
         </div>
 
         <div className="review-col">
@@ -282,6 +226,67 @@ export function ReviewApplication() {
           </section>
           )}
         </div>
+      </div>
+
+      <div className="review-wide">
+        <div className="answer-grid">
+          <AnswerList answers={app.answers} fromPart={4} />
+        </div>
+        <section className="card stack">
+          <h2 style={{ margin: 0 }}>Essay</h2>
+          {app.essay ? (
+            <>
+              <p className="hint" style={{ margin: 0 }}>
+                {wordCount(app.essay)} words
+              </p>
+              <div className="essay-text">
+                {app.essay.split(/\n{2,}/).map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p>No essay text is on file. If the essay was a scan, open it in the files below.</p>
+          )}
+        </section>
+
+        <section className="card stack">
+          <h2 style={{ margin: 0 }}>Transcript and letters</h2>
+          <ul className="plain-list">
+            {requests.map((r) => (
+              <li key={r.id}>
+                <strong>
+                  {r.kind === "transcript" ? "Transcript" : "Recommendation letter"}
+                  {r.entered_name ? ` from ${r.entered_name}` : ""}
+                </strong>
+                <br />
+                <span className="hint">{r.state === "uploaded" ? "Received" : "Not received yet"}</span>
+              </li>
+            ))}
+          </ul>
+          <ul className="plain-list">
+            {files.map((f) => (
+              <li key={f.id} className="row" style={{ alignItems: "center" }}>
+                <FileIcon />
+                {f.url ? (
+                  <a href={f.url} target="_blank" rel="noopener noreferrer">
+                    {kindLabel(f.kind)}: {f.original_name || "open file"}
+                  </a>
+                ) : (
+                  <span>
+                    {kindLabel(f.kind)}: {f.original_name || "file"} (we could not make a link)
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="hint">Links open the original file and stop working after an hour. Reload the page for fresh links.</p>
+          <div>
+            <ButtonLink to={`/review/${app.id}/print`} variant="secondary">
+              Print the whole application
+            </ButtonLink>
+          </div>
+        </section>
       </div>
 
       <dialog ref={hideDialog} className="confirm" aria-labelledby="hide-title">

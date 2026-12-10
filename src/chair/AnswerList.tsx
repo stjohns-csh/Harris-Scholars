@@ -12,11 +12,11 @@ export function answerText(f: Field, v: string | string[] | undefined): string {
 }
 
 /** Everything the applicant answered, part by part, in the words of the form. The essay is shown separately. */
-export function AnswerList({ answers, compact = false }: { answers: Answers; compact?: boolean }) {
+export function AnswerList({ answers, compact = false, fromPart = 1, toPart = 99 }: { answers: Answers; compact?: boolean; fromPart?: number; toPart?: number }) {
   const derived = withDerived(answers);
   return (
     <>
-      {PARTS.filter((p) => p.built && p.slug !== "submit").map((part) => {
+      {PARTS.filter((p) => p.built && p.slug !== "submit" && p.n >= fromPart && p.n <= toPart).map((part) => {
         const rows: { key: string; heading?: string; label?: string; value?: string }[] = [];
         for (const item of part.items) {
           if (!isVisible(item, derived)) continue;
