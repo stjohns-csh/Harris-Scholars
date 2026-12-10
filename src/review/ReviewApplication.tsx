@@ -210,14 +210,14 @@ export function ReviewApplication() {
           </div>
 
           <nav className="chips jump" aria-label="Jump to a part of this application">
-            <a className="chip" href="#essay">
-              Essay
+            <a className="chip" href="#answers">
+              Application answers
             </a>
             <a className="chip" href="#papers">
               Transcript and letters
             </a>
-            <a className="chip" href="#answers">
-              Application answers
+            <a className="chip" href="#essay">
+              Essay
             </a>
             <a className="chip" href="#finish">
               Comments
@@ -227,23 +227,17 @@ export function ReviewApplication() {
             </a>
           </nav>
 
-          <section id="essay" className="card stack">
-            <h2 style={{ margin: 0 }}>Essay</h2>
-            {app.essay ? (
-              <>
-                <p className="hint" style={{ margin: 0 }}>
-                  {wordCount(app.essay)} words
-                </p>
-                <div className="essay-text">
-                  {app.essay.split(/\n{2,}/).map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p>No essay text is on file. If the essay was a scan, open it in the files below.</p>
+          {/* Reading order: the facts first (answers, transcript, letters), then the essay. */}
+          <div id="answers" className="read-answers">
+            {gpa !== "" && (
+              <div className="gpa-line">
+                <span>GPA (self-reported)</span>
+                <span>{gpa}</span>
+              </div>
             )}
-          </section>
+            <FaithCard answers={app.answers} />
+            <AnswerList answers={app.answers} />
+          </div>
 
           <section id="papers" className="card stack">
             <h2 style={{ margin: 0 }}>Transcript and letters</h2>
@@ -283,16 +277,23 @@ export function ReviewApplication() {
             </div>
           </section>
 
-          <div id="answers" className="read-answers">
-            {gpa !== "" && (
-              <div className="gpa-line">
-                <span>GPA (self-reported)</span>
-                <span>{gpa}</span>
-              </div>
+          <section id="essay" className="card stack">
+            <h2 style={{ margin: 0 }}>Essay</h2>
+            {app.essay ? (
+              <>
+                <p className="hint" style={{ margin: 0 }}>
+                  {wordCount(app.essay)} words
+                </p>
+                <div className="essay-text">
+                  {app.essay.split(/\n{2,}/).map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p>No essay text is on file. If the essay was a scan, open it in the files below.</p>
             )}
-            <FaithCard answers={app.answers} />
-            <AnswerList answers={app.answers} />
-          </div>
+          </section>
         </div>
 
         {/* Wide screens: pinned beside the reading, from the first line to the last. */}
