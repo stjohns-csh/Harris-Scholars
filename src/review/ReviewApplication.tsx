@@ -197,7 +197,7 @@ export function ReviewApplication() {
         </div>
 
         <div className="review-col">
-          <section id="score" className="card stack" aria-labelledby="score-heading">
+          <section id="score" className="stack" aria-labelledby="score-heading">
             <h2 id="score-heading" style={{ margin: 0 }}>
               Your score
             </h2>
@@ -213,21 +213,24 @@ export function ReviewApplication() {
                 {hints[r.key] && <div className="from-app">From the application: {hints[r.key]}</div>}
               </div>
             ))}
-            <fieldset className="score-group score-row">
-              <legend>Eligibility checks</legend>
-              <div className="hint">Recorded for the committee. They do not add points.</div>
-              {QUALIFIERS.map((q) => (
-                <label key={q.key} className="check-line">
-                  <input type="checkbox" checked={Boolean(qualifiers[q.key])} onChange={(e) => setQualifiers({ ...qualifiers, [q.key]: e.target.checked })} />
-                  <span>{q.label}</span>
-                </label>
-              ))}
+            <fieldset className="score-group">
+              <legend className="group-title">Eligibility checks</legend>
+              <div className="group">
+                {QUALIFIERS.map((q) => (
+                  <label key={q.key} className="check-line">
+                    <span className="grow">{q.label}</span>
+                    <span className="switch-state">{qualifiers[q.key] ? "Yes" : "No"}</span>
+                    <input type="checkbox" role="switch" className="switch" checked={Boolean(qualifiers[q.key])} onChange={(e) => setQualifiers({ ...qualifiers, [q.key]: e.target.checked })} />
+                  </label>
+                ))}
+              </div>
+              <div className="hint group-note">Recorded for the committee. They do not add points.</div>
             </fieldset>
             <div className="score-row">
               <label htmlFor="comment">
                 <strong>Your recommendation and comments</strong>
               </label>
-              <textarea id="comment" rows={5} value={comment} onChange={(e) => setComment(e.target.value)} />
+              <textarea id="comment" className="input textarea" rows={5} value={comment} onChange={(e) => setComment(e.target.value)} />
             </div>
             {error && (
               <p role="alert" style={{ color: "var(--alert-fg)" }}>

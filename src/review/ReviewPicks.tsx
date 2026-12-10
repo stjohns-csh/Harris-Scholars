@@ -153,11 +153,13 @@ export function ReviewPicks() {
                     <label className="check-line">
                       <input
                         type="checkbox"
+                        role="switch"
+                        className="switch"
                         checked={p.bring}
                         disabled={!p.bring && bringCount >= BRING_SIZE}
                         onChange={(e) => setList(list.map((x) => (x.id === p.id ? { ...x, bring: e.target.checked } : x)))}
                       />
-                      <span>Bring to the meeting</span>
+                      <span>Bring to the meeting: {p.bring ? "Yes" : "No"}</span>
                     </label>
                     <div className="row">
                       <button type="button" className="icon-btn" aria-label={`Move ${nm} up`} disabled={i === 0} onClick={() => move(i, -1)}>

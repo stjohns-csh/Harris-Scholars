@@ -4,7 +4,9 @@
    - Calm (this :root block): signed-in working pages: applicant dashboard, counselor/reviewer/chair screens.
    - Diocese (the body[data-theme="diocese"] block at the bottom): public pages, sign-in, and pages for
      outside visitors. Colors sampled from dioceseli.org so the portal feels part of that site.
-  Calm palette, chosen November 5, 2026.
+  Calm palette, chosen November 5, 2026. Calm was restyled Apple-inspired on December 10, 2026 (the
+  body:not([data-theme="diocese"]) block below): grouped white lists on soft gray, hairline dividers,
+  system font body with serif page titles, segmented controls, frosted bars. Accent stays #21529a.
   Every color in the portal comes from these tokens. Do not use raw hex values elsewhere.
   Contrast (text pairs) was computed and clears 4.5:1; the done badge is the tightest at 4.7:1,
   so do not lighten --done-fg.
@@ -61,4 +63,35 @@ body[data-theme="diocese"] {
   --line: #dddddd;
   --card-bar: #d1af49;
   --wait-bg: #eeeeee;
+}
+
+/*
+  Calm look, Apple-inspired (December 10, 2026). Applies to every page that is NOT the Diocese look, i.e. all signed-in
+  screens. Text pairs: ink #1c1c1e on #fff 16.8:1, on #f2f2f7 15.5:1; muted #555558 on #f2f2f7 6.7:1, on #fff 7.5:1.
+  Switch-off gray and segmented-track fill are shapes, not text, so they only need 3:1 against the page.
+*/
+body:not([data-theme="diocese"]) {
+  --bg: #f2f2f7; /* soft gray page, white groups sit on it */
+  --ink: #1c1c1e;
+  --muted: #555558;
+  --line: #d9d9de; /* hairline dividers inside groups */
+  --heading: #1c1c1e;
+  --card-bar: transparent;
+  --tint: #e8f0fa;
+  --wait-bg: #e3e3e8;
+
+  --fill: #e3e3e8; /* segmented-control track, progress track, quiet buttons */
+  --switch-off: #8a8a8e;
+  --frost: rgba(255, 255, 255, 0.92); /* navigation and save bars */
+  --shadow-bar: 0 -1px 0 #d9d9de, 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-thumb: 0 2px 4px rgba(0, 0, 0, 0.25);
+
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  /* --font-head stays Source Serif 4: page titles only */
+
+  --radius-s: 10px;
+  --radius-m: 14px; /* grouped lists and cards */
+  --radius-seg: 11px; /* segmented track */
+  --radius-seg-item: 8px;
+  --radius-btn: 12px;
 }

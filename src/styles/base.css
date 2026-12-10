@@ -1046,3 +1046,309 @@ dialog.confirm h2 {
   white-space: nowrap;
   border: 0;
 }
+
+/* ================================================================
+   Calm look, Apple-inspired (December 10, 2026)
+   Every rule is scoped to body:not([data-theme="diocese"]), so the public and sign-in pages keep the Diocese look.
+   Colors and sizes come from tokens.css.
+   ================================================================ */
+body:not([data-theme="diocese"]) {
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Frosted navigation */
+body:not([data-theme="diocese"]) .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--frost);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+body:not([data-theme="diocese"]) .site-footer {
+  border-top: 1px solid var(--line);
+}
+
+/* Page titles: serif, quieter */
+body:not([data-theme="diocese"]) h1 {
+  font-size: 2.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+body:not([data-theme="diocese"]) h2 {
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+body:not([data-theme="diocese"]) h3 {
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+/* Grouped rounded white blocks, no colored bar */
+body:not([data-theme="diocese"]) .card {
+  border: 0;
+  border-radius: var(--radius-m);
+  padding: 16px 20px;
+}
+body:not([data-theme="diocese"]) .banner {
+  border-radius: var(--radius-m);
+}
+
+/* Buttons: sentence case, 12px corners; quiet secondary on the gray fill */
+body:not([data-theme="diocese"]) .btn {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9375rem;
+}
+body:not([data-theme="diocese"]) .btn-secondary {
+  background: var(--fill);
+  border-color: transparent;
+  color: var(--primary);
+}
+body:not([data-theme="diocese"]) .btn-secondary:hover {
+  background: var(--line);
+}
+body:not([data-theme="diocese"]) .btn-danger {
+  background: var(--fill);
+  border-color: transparent;
+}
+body:not([data-theme="diocese"]) .btn-danger:hover {
+  background: var(--alert-bg);
+}
+body:not([data-theme="diocese"]) .btn[disabled] {
+  background: var(--fill);
+  border-color: transparent;
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Fields: outline stays --muted (3:1 for form fields) */
+body:not([data-theme="diocese"]) .input,
+body:not([data-theme="diocese"]) .textarea {
+  border-radius: var(--radius-s);
+}
+
+/* Tabs */
+body:not([data-theme="diocese"]) .tabs {
+  border-bottom-color: var(--line);
+}
+
+/* Progress */
+body:not([data-theme="diocese"]) .progress-track {
+  background: var(--fill);
+  border-radius: var(--radius-pill);
+}
+body:not([data-theme="diocese"]) .progress-fill {
+  border-radius: var(--radius-pill);
+}
+
+/* Segmented control: 1 to 5 scores (native radios), and the same look for tracks and filters */
+body:not([data-theme="diocese"]) .score-options {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 3px;
+  width: 100%;
+  background: var(--fill);
+  border-radius: var(--radius-seg);
+}
+body:not([data-theme="diocese"]) .score-options label {
+  flex: 1 1 0;
+  min-width: 0;
+}
+body:not([data-theme="diocese"]) .score-options span {
+  width: 100%;
+  min-width: 0;
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-seg-item);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 500;
+}
+body:not([data-theme="diocese"]) .score-options input:checked + span {
+  background: var(--primary);
+  border: 0;
+  color: #fff;
+  font-weight: 700;
+}
+body:not([data-theme="diocese"]) .score-options input:focus-visible + span {
+  outline: 3px solid var(--deep);
+  outline-offset: 1px;
+}
+/* Each score line is its own white group */
+body:not([data-theme="diocese"]) .score-row {
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-m);
+  padding: 14px 16px 16px;
+}
+body:not([data-theme="diocese"]) .score-group legend:not(.group-title) {
+  font-size: 1rem;
+}
+
+/* Filter chips become a segmented control */
+body:not([data-theme="diocese"]) .chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--fill);
+  border-radius: var(--radius-seg);
+}
+body:not([data-theme="diocese"]) .chip {
+  min-height: var(--touch);
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-seg-item);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+body:not([data-theme="diocese"]) .chip[aria-pressed="true"] {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Switches for checks. Put class="switch" on a native checkbox; the Yes/No words sit beside it. */
+body:not([data-theme="diocese"]) input[type="checkbox"].switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--switch-off);
+  cursor: pointer;
+}
+body:not([data-theme="diocese"]) input[type="checkbox"].switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  box-shadow: var(--shadow-thumb);
+  transition: left 0.15s ease;
+}
+body:not([data-theme="diocese"]) input[type="checkbox"].switch:checked {
+  background: var(--primary);
+}
+body:not([data-theme="diocese"]) input[type="checkbox"].switch:checked::after {
+  left: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not([data-theme="diocese"]) input[type="checkbox"].switch::after {
+    transition: none;
+  }
+}
+body:not([data-theme="diocese"]) .group {
+  background: var(--surface);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+body:not([data-theme="diocese"]) .group-title {
+  padding: 0 16px 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+body:not([data-theme="diocese"]) .group-note {
+  padding: 6px 16px 0;
+  font-size: 0.8125rem;
+}
+body:not([data-theme="diocese"]) .group .check-line {
+  justify-content: space-between;
+  padding: 12px 16px;
+  min-height: var(--touch);
+}
+body:not([data-theme="diocese"]) .group .check-line .grow {
+  flex: 1;
+}
+body:not([data-theme="diocese"]) .group .check-line + .check-line {
+  border-top: 1px solid var(--line);
+}
+body:not([data-theme="diocese"]) .switch-state {
+  color: var(--muted);
+  font-size: 0.875rem;
+  min-width: 2.2em;
+  text-align: right;
+}
+
+/* Quiet info rows */
+body:not([data-theme="diocese"]) .from-app {
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 16px 0;
+  margin-top: 0;
+}
+body:not([data-theme="diocese"]) .gpa-line {
+  background: var(--surface);
+  border-radius: var(--radius-m);
+}
+
+/* Sticky save bar: frosted, floating */
+body:not([data-theme="diocese"]) .action-bar {
+  background: var(--frost);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 0;
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-bar);
+  bottom: 12px;
+}
+
+/* Rows in lists */
+body:not([data-theme="diocese"]) .review-row,
+body:not([data-theme="diocese"]) .score-row + .score-row {
+  border-top-color: var(--line);
+}
+body:not([data-theme="diocese"]) .next-up {
+  background: var(--surface);
+  border-top: 0;
+}
+body:not([data-theme="diocese"]) .rank-num {
+  background: var(--fill);
+}
+body:not([data-theme="diocese"]) .icon-btn {
+  border: 0;
+  background: var(--fill);
+  border-radius: var(--radius-seg-item);
+}
+
+/* Chair navigation as a segmented control */
+body:not([data-theme="diocese"]) .chair-nav {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--fill);
+  border-radius: var(--radius-seg);
+}
+body:not([data-theme="diocese"]) .chair-nav a {
+  border-radius: var(--radius-seg-item);
+  color: var(--ink);
+  font-weight: 500;
+}
+body:not([data-theme="diocese"]) .chair-nav a.active,
+body:not([data-theme="diocese"]) .chair-nav a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* Dialog */
+body:not([data-theme="diocese"]) dialog.confirm {
+  border-top: 0;
+  border-radius: var(--radius-m);
+}
