@@ -9,7 +9,7 @@ import { AnswerList } from "../chair/AnswerList";
 import { FaithCard } from "../chair/FaithCard";
 import { useChairApplication } from "../chair/useChair";
 import { supabase } from "../lib/supabase";
-import { BackIcon, FileIcon, WarnIcon } from "./icons";
+import { FileIcon, WarnIcon } from "./icons";
 import { QUALIFIERS, allAnswered, maxOf, suggestions, totalOf } from "./rubric";
 import { ReviewShell, reviewName } from "./RequireReviewer";
 import { useMyScore, useReviewTarget, useRubric } from "./useReview";
@@ -22,7 +22,11 @@ function kindLabel(kind: string): string {
   return "Other file";
 }
 
-/** One applicant: what they sent on the left, the rubric on the right, so a reviewer can read and score side by side. */
+/**
+ * One applicant: what they sent on the left, the score sheet pinned on the right, so a reviewer can read and score side by side.
+ * On wide screens the name, the score so far, Save and Submit and every score line sit in one pinned panel (nothing else sticks).
+ * On narrow screens a slim bar stays at the top and the score lines follow the reading.
+ */
 export function ReviewApplication() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -39,6 +43,8 @@ export function ReviewApplication() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Set when the reader presses Submit before every line is scored: the missing lines are then marked in words.
+  const [tried, setTried] = useState(false);
 
   useEffect(() => {
     if (score) {
@@ -47,6 +53,10 @@ export function ReviewApplication() {
       setComment(score.comment ?? "");
     }
   }, [score]);
+
+  useEffect(() => {
+    setTried(false);
+  }, [id]);
 
   if (loading || !app) {
     return (
@@ -62,13 +72,15 @@ export function ReviewApplication() {
   const hints = suggestions(app.answers);
   const total = totalOf(rows, values);
   const max = maxOf(rows);
-  const answered = rows.filter((r) => values[r.key] !== undefined && values[r.key] !== "").length;
+  const isScored = (key: string) => values[key] !== undefined && values[key] !== "";
+  const answered = rows.filter((r) => isScored(r.key)).length;
   const complete = rows.length > 0 && allAnswered(rows, values);
   const left = rows.length - answered;
   const submitted = Boolean(score?.submitted_at);
   const anyDraftRow = rows.some((r) => r.is_draft);
   const gpaRaw = app.answers.ccGpa || app.answers.hsGpa;
   const gpa = typeof gpaRaw === "string" ? gpaRaw.trim() : "";
+  const incompleteNote = tried && !complete && !readOnly ? (left === 1 ? "One line still needs a score." : `${left} lines still need a score.`) : null;
 
   async function save(submit: boolean) {
     if (!profile || !app || readOnly) return;
@@ -109,66 +121,94 @@ export function ReviewApplication() {
     navigate(`/review${qs()}`, { state: { notice: "That application is hidden from you now. If it was a mistake, please tell the chair." } });
   }
 
+  /** The submit button stays pressable. If lines are missing it says which, instead of sitting there grayed out. */
+  function submitClicked() {
+    if (!complete) {
+      setTried(true);
+      return;
+    }
+    void save(true);
+  }
+
   /** One line of the scoring sheet. */
   const renderRow = (r: (typeof rows)[number]) => (
     <div key={r.id} className="score-row">
       <ScoreButtons label={r.label} hint={r.hint ?? undefined} options={r.options} value={values[r.key] ?? null} onChange={(v) => setValues({ ...values, [r.key]: v })} disabled={readOnly} />
-      {hints[r.key] && <div className="from-app">From the application: {hints[r.key]}</div>}
+      {tried && !readOnly && !isScored(r.key) && (
+        <div className="needs-score">
+          <WarnIcon /> Please choose a score for this line.
+        </div>
+      )}
+      {hints[r.key] && <div className="from-app">{hints[r.key]}</div>}
     </div>
+  );
+
+  /**
+   * Who this is, the score so far, and the buttons. It is drawn twice: in the slim bar for narrow screens and at the top of the
+   * pinned panel for wide ones. The stylesheet shows one of them and hides the other, so a screen reader meets it once.
+   */
+  const scoreHeader = (
+    <>
+      <div className="score-top-who">
+        <h1>{reviewName(app)}</h1>
+      </div>
+      <div className="score-top-total" role="status" aria-live="polite">
+        <span className="score-top-label">{submitted ? "Submitted score" : "Score so far"}</span>
+        <span className="score-top-num">
+          {total}
+          <span className="score-top-of"> of {max}</span>
+        </span>
+        <span className="score-top-sub">
+          {answered} of {rows.length} lines scored{!complete && rows.length > 0 && !readOnly ? ` · ${left} to go` : ""}
+        </span>
+      </div>
+      {readOnly ? (
+        <p className="score-top-actions hint" style={{ margin: 0 }}>
+          {submitted ? "This reader has submitted this score." : score ? "This reader has started but not submitted." : "This reader has not started this file."}
+        </p>
+      ) : (
+        <div className="score-top-actions">
+          <Button variant="secondary" disabled={busy || rows.length === 0} onClick={() => void save(false)}>
+            Save, finish later
+          </Button>
+          <Button disabled={busy || rows.length === 0} onClick={submitClicked}>
+            {submitted ? "Submit changed score" : "Submit my score"}
+          </Button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="score-top-note is-error">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p role="status" className="score-top-note">
+          {message}
+        </p>
+      )}
+      {incompleteNote && (
+        <p role="status" className="score-top-note is-error">
+          {incompleteNote}
+        </p>
+      )}
+    </>
   );
 
   return (
     <ReviewShell>
-      <p>
-        <Link to={`/review${qs()}`} className="row" style={{ minHeight: 44, display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
-          <BackIcon /> My applications
-        </Link>
-      </p>
-
-      {/* Always in view: who this is, the score so far, and the buttons. It follows the reader down the page. */}
+      {/* Narrow screens only: stays in view while the reader scrolls. */}
       <div className="score-top" role="region" aria-label="Applicant and score">
-        <div className="score-top-who">
-          <h1>{reviewName(app)}</h1>
-          <div className="row">
+        {scoreHeader}
+      </div>
+
+      <div className="review-layout">
+        <div className="read-col">
+          <div className="row app-meta">
             <TrackBadge>{app.track === "academic" ? "Academic track" : "Vocational track"}</TrackBadge>
             {app.answers.episcopalAttends === "yes" && <PlainBadge>Episcopal church</PlainBadge>}
             {submitted ? <StatusBadge tone="done">Score submitted</StatusBadge> : score ? <StatusBadge tone="progress">Started, not finished</StatusBadge> : <StatusBadge tone="waiting">Not started</StatusBadge>}
           </div>
-        </div>
-        <div className="score-top-total" role="status" aria-live="polite">
-          <span className="score-top-label">{submitted ? "Submitted score" : "Score so far"}</span>
-          <span className="score-top-num">
-            {total}
-            <span className="score-top-of"> of {max}</span>
-          </span>
-          <span className="score-top-sub">
-            {answered} of {rows.length} lines scored{!complete && rows.length > 0 && !readOnly ? ` · ${left} to go` : ""}
-          </span>
-        </div>
-        {readOnly ? (
-          <p className="score-top-actions hint" style={{ margin: 0 }}>
-            {submitted ? "This reader has submitted this score." : score ? "This reader has started but not submitted." : "This reader has not started this file."}
-          </p>
-        ) : (
-          <div className="score-top-actions">
-            <Button variant="secondary" disabled={busy || rows.length === 0} onClick={() => void save(false)}>
-              Save, finish later
-            </Button>
-            <Button disabled={busy || !complete} onClick={() => void save(true)}>
-              {submitted ? "Submit changed score" : "Submit my score"}
-            </Button>
-          </div>
-        )}
-      </div>
-      {error && (
-        <p role="alert" style={{ color: "var(--alert-fg)" }}>
-          {error}
-        </p>
-      )}
-      {message && <p role="status">{message}</p>}
 
-      <div className="review-layout">
-        <div className="read-col">
           <nav className="chips jump" aria-label="Jump to a part of this application">
             <a className="chip" href="#essay">
               Essay
@@ -178,6 +218,9 @@ export function ReviewApplication() {
             </a>
             <a className="chip" href="#answers">
               Application answers
+            </a>
+            <a className="chip" href="#finish">
+              Comments
             </a>
             <a className="chip jump-score" href="#score">
               Score sheet
@@ -252,17 +295,20 @@ export function ReviewApplication() {
           </div>
         </div>
 
-        <aside id="score" className="score-panel" aria-labelledby="score-heading">
-          <h2 id="score-heading" style={{ margin: 0 }}>
-            Score sheet
-          </h2>
-          <p className="hint" style={{ margin: 0 }}>
-            1 is limited, 5 is outstanding. Your choices are kept when you press Save.
-          </p>
+        {/* Wide screens: pinned beside the reading, from the first line to the last. */}
+        <aside id="score" className="score-panel" aria-label="Score sheet">
+          <div className="pin-head" role="region" aria-label="Applicant and score">
+            {scoreHeader}
+          </div>
+          <p className="hint score-intro">1 is limited, 5 is outstanding.</p>
           {(rubricLoading || scoreLoading) && <p role="status">One moment…</p>}
           {!rubricLoading && rows.length === 0 && <p role="alert">The scoring sheet has not been set up for this application. Please tell the chair.</p>}
           {anyDraftRow && <p className="hint">The vocational rubric is a 2024 draft. The committee may still change it.</p>}
           {rows.map(renderRow)}
+        </aside>
+
+        {/* The end of the reading: eligibility checks, the reader's own words, and the conflict-of-interest option. */}
+        <div id="finish" className="finish-col">
           <fieldset className="score-group">
             <legend className="group-title">Eligibility checks</legend>
             <div className="group">
@@ -283,7 +329,7 @@ export function ReviewApplication() {
             <textarea id="comment" className="input textarea" rows={5} readOnly={readOnly} value={comment} onChange={(e) => setComment(e.target.value)} />
           </div>
           <p className="hint" style={{ margin: 0 }}>
-            The total is provisional. How the rubric is weighted is still for the committee to decide.
+            Your choices are kept when you press Save. The total is provisional. How the rubric is weighted is still for the committee to decide.
           </p>
           {!readOnly && (
             <section className="card stack no-print">
@@ -296,7 +342,7 @@ export function ReviewApplication() {
               </div>
             </section>
           )}
-        </aside>
+        </div>
       </div>
 
       <dialog ref={hideDialog} className="confirm" aria-labelledby="hide-title">

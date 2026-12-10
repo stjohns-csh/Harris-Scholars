@@ -1484,11 +1484,85 @@ fieldset:disabled .switch {
   cursor: default;
 }
 
-/* Reader screen v3 (December 10, 2026): one reading column on the left, a score sheet that stays in view on the right,
-   and a bar at the top that always shows who this is and the score so far. */
+/* Reader screen v6 (December 10, 2026), replacing v3, v4 and v5.
+   Wide screens (980px and up): the name, the score so far, Save and Submit, and all the score lines sit in ONE panel that stays in
+   view beside the reading column. Nothing else sticks, so nothing can collide. The eligibility checks, the reader's comments and
+   "Do you know this applicant?" come at the end of the reading column.
+   Narrow screens: one slim sticky bar (name, score, buttons), then the reading, then the score lines. */
 body:has(.score-top) .site-header {
   position: static;
 }
+
+/* ---- Name, score and buttons (used in the slim bar and in the pinned panel) ---- */
+body:not([data-theme="diocese"]) .score-top h1,
+body:not([data-theme="diocese"]) .pin-head h1 {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.15;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.score-top-who {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.score-top-total {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "num label"
+    "num sub";
+  align-items: center;
+  column-gap: 12px;
+  padding: 6px 14px;
+  background: var(--tint);
+  border-radius: var(--radius-m);
+  line-height: 1.2;
+}
+.score-top-num {
+  grid-area: num;
+  font-family: var(--font-head);
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.score-top-of {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.score-top-label {
+  grid-area: label;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.score-top-sub {
+  grid-area: sub;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+.score-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.score-top-actions .btn {
+  white-space: nowrap;
+}
+.score-top-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.score-top-note.is-error {
+  color: var(--alert-fg);
+}
+
+/* ---- The slim bar, narrow screens only ---- */
 .score-top {
   position: sticky;
   top: 0;
@@ -1496,91 +1570,80 @@ body:has(.score-top) .site-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 28px;
-  padding: 12px 20px;
-  margin: 0 0 20px;
-  background: var(--frost, var(--surface));
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--line);
+  gap: 8px 14px;
+  padding: 10px 14px;
+  margin: 0 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow-bar, none);
 }
-.score-top-who {
-  flex: 1 1 260px;
-  min-width: 0;
-  display: grid;
-  gap: 6px;
+.score-top .score-top-actions {
+  flex: 1 1 auto;
+  justify-content: flex-end;
 }
-.score-top-who h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.15;
+@media (max-width: 599px) {
+  .score-top-label,
+  .score-top-sub {
+    display: none;
+  }
+  .score-top-total {
+    grid-template-areas: "num";
+    grid-template-columns: auto;
+    padding: 4px 12px;
+  }
+  .score-top .score-top-actions {
+    flex-basis: 100%;
+  }
+  .score-top .score-top-actions .btn {
+    flex: 1 1 0;
+  }
 }
-.score-top-total {
-  display: grid;
-  justify-items: center;
-  line-height: 1.15;
-  padding: 4px 18px;
-  background: var(--tint);
-  border-radius: var(--radius-m);
-}
-.score-top-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-.score-top-num {
-  font-family: var(--font-head);
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-}
-.score-top-of {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-.score-top-sub {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.score-top-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-}
-.score-top-note {
-  flex-basis: 100%;
-  margin: 0;
-}
+
+/* ---- Layout ---- */
 .review-layout {
   display: grid;
-  gap: 24px;
+  gap: 20px;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "read"
+    "pin"
+    "finish";
   align-items: start;
 }
-@media (min-width: 980px) {
-  .review-layout {
-    grid-template-columns: minmax(0, 1fr) 400px;
-  }
-  .score-panel {
-    position: sticky;
-    top: 118px;
-    max-height: calc(100vh - 134px);
-    overflow-y: auto;
-  }
-}
 .read-col {
+  grid-area: read;
   display: grid;
   gap: 20px;
   min-width: 0;
   font-size: 1.0625rem;
 }
-.read-col [id] {
-  scroll-margin-top: 120px;
+.finish-col {
+  grid-area: finish;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.score-panel {
+  grid-area: pin;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  background: var(--surface);
+  border-radius: var(--radius-m);
+}
+.read-col [id],
+.finish-col[id],
+.score-panel[id] {
+  scroll-margin-top: 150px;
+}
+.pin-head {
+  display: none;
+}
+.app-meta {
+  align-items: center;
+  gap: 8px;
 }
 .read-answers {
   display: grid;
@@ -1594,69 +1657,163 @@ body:has(.score-top) .site-header {
 .read-col .answers-row dt {
   font-size: 1rem;
 }
-.score-panel {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-  background: var(--surface);
-  border-radius: var(--radius-m);
-}
 .chips.jump {
   position: static;
 }
+
 @media (min-width: 980px) {
+  .score-top {
+    display: none;
+  }
+  .review-layout {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-areas:
+      "read pin"
+      "finish pin";
+    gap: 20px 24px;
+  }
+  .read-col [id],
+  .finish-col[id],
+  .score-panel[id] {
+    scroll-margin-top: 16px;
+  }
   .chips a.chip.jump-score {
     display: none;
   }
+  .score-panel {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 0;
+  }
+  /* If the lines are taller than the screen, only they scroll: the name, score and buttons stay put at the top of the panel. */
+  .pin-head {
+    display: grid;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    gap: 10px;
+    padding: 14px 0 12px;
+    margin-bottom: 4px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .pin-head .score-top-actions .btn {
+    flex: 1 1 0;
+  }
 }
 
-/* Reader screen v4: one sticky bar only (name, score, buttons). Everything else scrolls normally. */
-.score-top {
-  background: var(--surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  flex-wrap: nowrap;
-  gap: 8px 20px;
-  padding: 8px 16px;
-  margin: 0 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
+/* ---- Score lines ---- */
+body:not([data-theme="diocese"]) .score-panel .score-row {
+  background: transparent;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 12px;
 }
-.score-top-who { flex: 1 1 auto; gap: 4px; }
-.score-top-who h1 { font-size: 1.375rem; }
-.score-top-total { padding: 2px 14px; flex: 0 0 auto; }
-.score-top-num { font-size: 1.75rem; }
-.score-top-actions { flex: 0 0 auto; flex-wrap: nowrap; }
-@media (max-width: 979px) {
-  .score-top { flex-wrap: wrap; }
+body:not([data-theme="diocese"]) .score-panel .score-intro + .score-row {
+  border-top: 0;
 }
-@media (min-width: 980px) {
-  .score-panel { position: static; max-height: none; overflow: visible; top: auto; }
+.score-panel .score-intro {
+  margin: 0;
+  padding: 10px 0 2px;
 }
-.read-col [id] { scroll-margin-top: 110px; }
-
-/* Reader screen v5: word labels stack as full-width rows; nothing may push past the score panel's edge */
-body:not([data-theme="diocese"]) .score-options.is-words {
-  flex-direction: column;
-  gap: 3px;
+body:not([data-theme="diocese"]) .score-panel .score-group legend:not(.group-title) {
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
-body:not([data-theme="diocese"]) .score-options.is-words label {
-  flex: none;
-  width: 100%;
+.score-panel .hint,
+.score-panel .from-app {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
 }
-body:not([data-theme="diocese"]) .score-options.is-words span {
-  justify-content: flex-start;
-  padding: 0 16px;
-  text-align: left;
+body:not([data-theme="diocese"]) .score-panel .from-app {
+  padding: 4px 0 0;
+  margin: 0;
 }
-.score-panel, .score-panel > *, .score-row, .score-group {
+.score-panel,
+.score-panel > *,
+.score-row,
+.score-group {
   min-width: 0;
   max-width: 100%;
 }
-.score-panel p, .score-panel .hint, .score-panel .from-app, .score-panel legend {
+
+/* "Scoring guide": the long rubric wording folds away until a reader opens it. The button shares the label's line. */
+.score-line {
+  position: relative;
+}
+.score-info {
+  position: absolute;
+  top: -9px;
+  right: -8px;
+  min-height: var(--touch);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.score-info:hover {
+  background: var(--tint);
+}
+.score-info:focus-visible {
+  outline: 3px solid var(--deep);
+  outline-offset: 1px;
+}
+.score-line.has-guide legend {
+  padding-right: 8rem;
+}
+.score-line.has-guide .score-options {
+  margin-top: 12px;
+}
+
+/* A line that still needs a score, said in words and with an icon (never color alone) */
+.needs-score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--alert-fg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.needs-score svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Segmented 1 to 5 control: a thin edge so the choices read as a control even on white */
+body:not([data-theme="diocese"]) .score-options {
+  margin-top: 6px;
+  box-shadow: inset 0 0 0 1px var(--switch-off);
+}
+/* Word labels (none, minimal, contributed, significant, outstanding): three to a line, full words */
+body:not([data-theme="diocese"]) .score-options.is-words {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+body:not([data-theme="diocese"]) .score-options.is-words label {
+  flex: none;
+  width: auto;
+}
+body:not([data-theme="diocese"]) .score-options.is-words span {
+  height: auto;
+  min-height: var(--touch);
+  padding: 4px 6px;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.score-panel textarea {
+.score-panel textarea,
+.finish-col textarea {
   max-width: 100%;
   box-sizing: border-box;
 }
