@@ -95,3 +95,17 @@ body:not([data-theme="diocese"]) {
   --radius-seg-item: 8px;
   --radius-btn: 12px;
 }
+
+/*
+  Second round: the same calm look in the purple of the Diocese palette (#524F96), so a reader or the chair can tell at a
+  glance which round they are in. The round is also always said in words ("Second round"), never color alone.
+  Contrast: #524F96 on white 7.6:1, white on #524F96 7.6:1, #524F96 on the tint #ECEAF6 6.4:1.
+*/
+body:not([data-theme="diocese"])[data-round="2"] {
+  --primary: #524f96;
+  --deep: #524f96;
+  --tint: #eceaf6;
+  --progress-fg: #524f96;
+  --progress-bg: #eceaf6;
+  --heading: #1c1c1e;
+}

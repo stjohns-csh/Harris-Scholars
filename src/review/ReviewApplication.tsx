@@ -13,7 +13,7 @@ import { BackIcon, FileIcon, WarnIcon } from "./icons";
 import { Progress } from "./Progress";
 import { QUALIFIERS, allAnswered, maxOf, suggestions, totalOf } from "./rubric";
 import { ReviewShell, reviewName } from "./RequireReviewer";
-import { useMyScore, useRubric } from "./useReview";
+import { useMyScore, useReviewTarget, useRubric } from "./useReview";
 
 function kindLabel(kind: string): string {
   if (kind === "transcript") return "Transcript";
@@ -31,6 +31,7 @@ export function ReviewApplication() {
   const { app, requests, files, loading, problem } = useChairApplication(id);
   const { rows, loading: rubricLoading } = useRubric(app?.cycle_id, app?.track);
   const { score, loading: scoreLoading, setScore } = useMyScore(id);
+  const { round, qs, readOnly } = useReviewTarget();
   const hideDialog = useRef<HTMLDialogElement>(null);
 
   const [values, setValues] = useState<Record<string, string>>({});
@@ -52,7 +53,7 @@ export function ReviewApplication() {
     return (
       <ReviewShell>
         <p>
-          <Link to="/review">← My applications</Link>
+          <Link to={`/review${qs()}`}>← My applications</Link>
         </p>
         {problem ? <p role="alert">{problem}</p> : <p role="status">One moment…</p>}
       </ReviewShell>
@@ -71,14 +72,14 @@ export function ReviewApplication() {
   const gpa = typeof gpaRaw === "string" ? gpaRaw.trim() : "";
 
   async function save(submit: boolean) {
-    if (!profile || !app) return;
+    if (!profile || !app || readOnly) return;
     setBusy(true);
     setError(null);
     setMessage(null);
     const row = {
       application_id: app.id,
       reviewer_id: profile.id,
-      round: 1,
+      round,
       values,
       qualifiers,
       comment: comment.trim() === "" ? null : comment.trim(),
@@ -106,13 +107,13 @@ export function ReviewApplication() {
       setError("We could not hide that application. Please try again in a moment.");
       return;
     }
-    navigate("/review", { state: { notice: "That application is hidden from you now. If it was a mistake, please tell the chair." } });
+    navigate(`/review${qs()}`, { state: { notice: "That application is hidden from you now. If it was a mistake, please tell the chair." } });
   }
 
   return (
     <ReviewShell>
       <p>
-        <Link to="/review" className="row" style={{ minHeight: 44, display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
+        <Link to={`/review${qs()}`} className="row" style={{ minHeight: 44, display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
           <BackIcon /> My applications
         </Link>
       </p>
@@ -209,7 +210,7 @@ export function ReviewApplication() {
             {anyDraftRow && <p className="hint">The vocational rubric is a 2024 draft. The committee may still change it.</p>}
             {rows.map((r) => (
               <div key={r.id} className="score-row">
-                <ScoreButtons label={r.label} hint={r.hint ?? undefined} options={r.options} value={values[r.key] ?? null} onChange={(v) => setValues({ ...values, [r.key]: v })} />
+                <ScoreButtons label={r.label} hint={r.hint ?? undefined} options={r.options} value={values[r.key] ?? null} onChange={(v) => setValues({ ...values, [r.key]: v })} disabled={readOnly} />
                 {hints[r.key] && <div className="from-app">From the application: {hints[r.key]}</div>}
               </div>
             ))}
@@ -220,7 +221,7 @@ export function ReviewApplication() {
                   <label key={q.key} className="check-line">
                     <span className="grow">{q.label}</span>
                     <span className="switch-state">{qualifiers[q.key] ? "Yes" : "No"}</span>
-                    <input type="checkbox" role="switch" className="switch" checked={Boolean(qualifiers[q.key])} onChange={(e) => setQualifiers({ ...qualifiers, [q.key]: e.target.checked })} />
+                    <input type="checkbox" role="switch" className="switch" disabled={readOnly} checked={Boolean(qualifiers[q.key])} onChange={(e) => setQualifiers({ ...qualifiers, [q.key]: e.target.checked })} />
                   </label>
                 ))}
               </div>
@@ -230,7 +231,7 @@ export function ReviewApplication() {
               <label htmlFor="comment">
                 <strong>Your recommendation and comments</strong>
               </label>
-              <textarea id="comment" className="input textarea" rows={5} value={comment} onChange={(e) => setComment(e.target.value)} />
+              <textarea id="comment" className="input textarea" rows={5} readOnly={readOnly} value={comment} onChange={(e) => setComment(e.target.value)} />
             </div>
             {error && (
               <p role="alert" style={{ color: "var(--alert-fg)" }}>
@@ -240,6 +241,13 @@ export function ReviewApplication() {
             {message && <p role="status">{message}</p>}
           </section>
 
+          {readOnly ? (
+            <div className="card" role="status">
+              <strong>Provisional total {total} of {max}</strong>
+              <br />
+              <span className="hint">{submitted ? "This reader has submitted this score." : score ? "This reader has started but not submitted." : "This reader has not started this file."}</span>
+            </div>
+          ) : (
           <div className="action-bar">
             <div className="grow">
               <strong>
@@ -257,10 +265,12 @@ export function ReviewApplication() {
               {submitted ? "Submit my changed score" : "Submit my score"}
             </Button>
           </div>
+          )}
           <p className="hint" style={{ margin: 0 }}>
             The total is provisional. How the rubric is weighted is still for the committee to decide.
           </p>
 
+          {!readOnly && (
           <section className="card stack no-print">
             <h2 style={{ margin: 0 }}>Do you know this applicant?</h2>
             <p>If you do, you can hide the application from yourself so another reviewer can read it.</p>
@@ -270,6 +280,7 @@ export function ReviewApplication() {
               </Button>
             </div>
           </section>
+          )}
         </div>
       </div>
 

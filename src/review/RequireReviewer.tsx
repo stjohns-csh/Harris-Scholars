@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import { Link, NavLink } from "react-router-dom";
 import { RequireAuth } from "../auth/RequireAuth";
 import { useAuth } from "../auth/AuthProvider";
 import { SignedInHeader } from "../components/Layout";
 import { BLIND_REVIEW } from "../config";
 import { applicantName, type ChairApp } from "../chair/useChair";
+import { useReviewTarget } from "./useReview";
 
 /** Reviewers, the chair and an administrator may score. The database decides which applications each person can open. */
 function Gate({ children }: { children: ReactNode }) {
@@ -41,21 +42,55 @@ export function reviewName(a: Pick<ChairApp, "answers" | "applicant_number">): s
 
 export function ReviewShell({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
+  const { round, rounds, readOnly, asName, qs, ready } = useReviewTarget();
   const isChair = profile?.role === "chair" || profile?.role === "administrator";
+  // The second round has its own accent (purple, same family as the Diocese palette); see tokens.css.
+  useEffect(() => {
+    if (round === 2) document.body.dataset.round = "2";
+    return () => {
+      delete document.body.dataset.round;
+    };
+  }, [round]);
+  const both = rounds.includes(1) && rounds.includes(2);
   return (
     <>
       <div className="no-print">
-        <SignedInHeader role="Reviewer" />
+        <SignedInHeader role={round === 2 ? "Reviewer, second round" : "Reviewer"} />
       </div>
       <main id="main" tabIndex={-1}>
         <div className="container page stack">
+          {readOnly && (
+            <div className="banner no-print" role="status">
+              <span>
+                You are looking at {asName ?? "a reader"}'s screens, {round === 2 ? "second" : "first"} round. This is a read-only view: nothing you do here changes their work.{" "}
+                <Link to="/chair/assignments">Back to the chair screens</Link>
+              </span>
+            </div>
+          )}
           <nav className="chair-nav no-print" aria-label="Reviewer">
-            <NavLink to="/review" end>
-              My applications
+            <NavLink to={`/review${qs()}`} end>
+              {readOnly ? "Their applications" : "My applications"}
             </NavLink>
-            <NavLink to="/review/picks">My top picks</NavLink>
-            {isChair && <NavLink to="/chair">Chair screens</NavLink>}
+            {!readOnly && <NavLink to={`/review/picks${qs()}`}>My top picks</NavLink>}
+            {isChair && !readOnly && <NavLink to="/chair">Chair screens</NavLink>}
           </nav>
+          {ready && (both || round === 2) && (
+            <div className="round-bar no-print">
+              {both ? (
+                <div className="chips" role="group" aria-label="Round">
+                  <Link className="chip" aria-pressed={round === 1} to={`/review${qs(1)}`}>
+                    First round
+                  </Link>
+                  <Link className="chip" aria-pressed={round === 2} to={`/review${qs(2)}`}>
+                    Second round
+                  </Link>
+                </div>
+              ) : (
+                <span className="round-tag">Second round</span>
+              )}
+              {round === 2 && <span className="hint">Second-round files are scored fresh. Nothing from the first round is shown.</span>}
+            </div>
+          )}
           {children}
         </div>
       </main>

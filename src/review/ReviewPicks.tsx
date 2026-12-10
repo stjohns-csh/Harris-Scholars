@@ -7,7 +7,7 @@ import { DownIcon, RemoveIcon, UpIcon } from "./icons";
 import { Progress } from "./Progress";
 import { BRING_SIZE, LIST_SIZE } from "./rubric";
 import { ReviewShell, reviewName } from "./RequireReviewer";
-import { useMyApplications, useMyRanks, useMyScores } from "./useReview";
+import { useMyApplications, useMyRanks, useMyScores, useReviewTarget } from "./useReview";
 
 interface Pick {
   id: string;
@@ -19,6 +19,7 @@ const trackName = (t: string) => (t === "academic" ? "Academic track" : "Vocatio
 /** Round one hand-in: up to nine names in order, and up to six of them to bring to the meeting. One list for each track. */
 export function ReviewPicks() {
   const { profile } = useAuth();
+  const { round, qs } = useReviewTarget();
   const { apps, loading: appsLoading } = useMyApplications();
   const { scores, loading: scoresLoading } = useMyScores();
   const { ranks, loading: ranksLoading, reload } = useMyRanks();
@@ -67,7 +68,7 @@ export function ReviewPicks() {
     setBusy(true);
     setMessage(null);
     const list = picks[track] ?? [];
-    const del = await supabase.from("rankings").delete().eq("reviewer_id", profile.id).eq("round", 1).eq("track", track);
+    const del = await supabase.from("rankings").delete().eq("reviewer_id", profile.id).eq("round", round).eq("track", track);
     if (del.error) {
       setBusy(false);
       setMessage({ text: "We could not save your list. Please try again in a moment.", ok: false });
@@ -79,7 +80,7 @@ export function ReviewPicks() {
         list.map((p, i) => ({
           cycle_id: first?.cycle_id,
           track,
-          round: 1,
+          round,
           reviewer_id: profile.id,
           application_id: p.id,
           position: i + 1,
@@ -147,7 +148,7 @@ export function ReviewPicks() {
                     </div>
                     <div className="name">
                       <span className="sr-only">Number {i + 1}: </span>
-                      <Link to={`/review/${a.id}`}>{nm}</Link>
+                      <Link to={`/review/${a.id}${qs()}`}>{nm}</Link>
                       <div className="hint">Score {scores[a.id]?.total ?? "not yet"}</div>
                     </div>
                     <label className="check-line">
@@ -185,7 +186,7 @@ export function ReviewPicks() {
               {scored.map((a) => (
                 <div key={a.id} className="review-row">
                   <div className="name">
-                    <Link to={`/review/${a.id}`}>{reviewName(a)}</Link> <span className="hint">Score {scores[a.id]?.total ?? 0}</span>
+                    <Link to={`/review/${a.id}${qs()}`}>{reviewName(a)}</Link> <span className="hint">Score {scores[a.id]?.total ?? 0}</span>
                   </div>
                   <Button variant="secondary" disabled={list.length >= LIST_SIZE} onClick={() => setList([...list, { id: a.id, bring: false }])}>
                     Add to my list

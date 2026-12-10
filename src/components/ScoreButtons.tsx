@@ -10,16 +10,18 @@ export function ScoreButtons({
   options,
   value,
   onChange,
+  disabled,
 }: {
   label: string;
   hint?: string;
   options: string[];
   value: string | null;
   onChange: (v: string) => void;
+  disabled?: boolean;
 }) {
   const name = useId();
   return (
-    <fieldset className="score-group">
+    <fieldset className="score-group" disabled={disabled}>
       <legend>{label}</legend>
       {hint && <div className="hint">{hint}</div>}
       <div className="score-options">

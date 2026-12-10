@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { RequireAuth } from "./auth/RequireAuth";
 import { ChairApplication } from "./chair/ChairApplication";
 import { ChairApplications } from "./chair/ChairApplications";
+import { ChairAssignments } from "./chair/ChairAssignments";
 import { ChairRecords } from "./chair/ChairRecords";
 import { ChairMessages } from "./chair/ChairMessages";
 import { RequireChair } from "./chair/RequireChair";
@@ -74,6 +75,7 @@ export function App() {
         <Route path="chair" element={<RequireChair><ChairApplications /></RequireChair>} />
         <Route path="chair/applications/:id" element={<RequireChair><ChairApplication /></RequireChair>} />
         <Route path="chair/applications/:id/print" element={<Suspense fallback={<p role="status">One moment…</p>}><ChairPrint /></Suspense>} />
+        <Route path="chair/assignments" element={<RequireChair><ChairAssignments /></RequireChair>} />
         <Route path="chair/messages" element={<RequireChair><ChairMessages /></RequireChair>} />
         <Route path="chair/records" element={<RequireChair><ChairRecords /></RequireChair>} />
         {/* Committee reviewers (the chair and an administrator may also score): their applications, score sheet, top picks, print */}

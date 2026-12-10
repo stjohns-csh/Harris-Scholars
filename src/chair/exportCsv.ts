@@ -141,3 +141,67 @@ export async function scoresCsv(cycleId: string): Promise<string> {
   }
   return toCsv(rows);
 }
+
+/** Everything about one applicant in one spreadsheet: answers, essay, papers, files, every reader's scores and comments, and the decision. */
+export async function applicantDetailCsv(appId: string): Promise<{ fileName: string; csv: string }> {
+  const { data: a, error } = await supabase
+    .from("applications")
+    .select("id, applicant_number, cycle_id, track, status, answers, essay, guardian_email, pledge_name, submitted_at, problem_message, decisions(decision)")
+    .eq("id", appId)
+    .maybeSingle();
+  if (error || !a) throw new Error("application");
+  const app = a as unknown as AppRow & { cycle_id: string; problem_message: string | null };
+  const [reqs, files, scoresRes, rubric] = await Promise.all([
+    supabase.from("upload_requests").select("kind, slot, state, entered_name, entered_email, last_sent_at, uploaded_at").eq("application_id", appId),
+    supabase.from("files").select("kind, original_name, created_at, student_uploaded, uploaded_by_chair, chair_reason, blank_flag").eq("application_id", appId).order("created_at", { ascending: true }),
+    supabase.from("scores").select("reviewer_id, round, values, qualifiers, comment, total, submitted_at").eq("application_id", appId).order("round", { ascending: true }),
+    supabase.from("rubric_rows").select("key, label, max_points").eq("cycle_id", app.cycle_id).eq("track", app.track).order("sort", { ascending: true }),
+  ]);
+  if (reqs.error || files.error || scoresRes.error || rubric.error) throw new Error("details");
+  const scores = (scoresRes.data ?? []) as { reviewer_id: string; round: number; values: Record<string, unknown>; qualifiers: Record<string, unknown>; comment: string | null; total: number | null; submitted_at: string | null }[];
+  const { data: people } = await supabase.from("profiles").select("id, full_name, email").in("id", Array.from(new Set(scores.map((s) => s.reviewer_id))));
+  const names = new Map(((people ?? []) as { id: string; full_name: string | null; email: string | null }[]).map((p) => [p.id, p.full_name?.trim() || p.email || "Reader"]));
+  const labels = new Map(((rubric.data ?? []) as { key: string; label: string; max_points: number }[]).map((r) => [r.key, r]));
+  const name = applicantName(app);
+  const rows: unknown[][] = [["Section", "Item", "Value"]];
+  const add = (section: string, item: string, value: unknown) => rows.push([section, item, value]);
+
+  add("Applicant", "Applicant number", String(app.applicant_number).padStart(4, "0"));
+  add("Applicant", "Name", name);
+  add("Applicant", "Track", app.track);
+  add("Applicant", "Status", app.status);
+  add("Applicant", "Submitted", app.submitted_at ?? "");
+  add("Applicant", "Parent or guardian email", app.guardian_email ?? "");
+  add("Applicant", "Pledge name", app.pledge_name ?? "");
+  if (app.problem_message) add("Applicant", "Chair's note about a problem", app.problem_message);
+  const decision = Array.isArray(app.decisions) ? app.decisions[0]?.decision : app.decisions?.decision;
+  add("Applicant", "Committee decision", decision ?? "");
+
+  const derived = withDerived(app.answers ?? {});
+  for (const part of PARTS) {
+    if (!part.built || part.slug === "submit") continue;
+    for (const item of part.items) {
+      if (item.kind === "heading" || item.key === "essay" || !isVisible(item, derived)) continue;
+      add(`Application, part ${part.n}`, item.label, answerText(item as unknown as Parameters<typeof answerText>[0], derived[item.key]));
+    }
+  }
+  add("Essay", "Essay", app.essay ?? "");
+
+  for (const r of (reqs.data ?? []) as { kind: string; slot: number; state: string; entered_name: string | null; entered_email: string | null; last_sent_at: string | null; uploaded_at: string | null }[]) {
+    add("Papers from others", `${r.kind === "transcript" ? "Transcript" : `Recommendation letter ${r.slot}`}: ${r.entered_name ?? ""} ${r.entered_email ?? ""}`.trim(), `${r.state}${r.uploaded_at ? `, received ${r.uploaded_at}` : r.last_sent_at ? `, last emailed ${r.last_sent_at}` : ""}`);
+  }
+  for (const f of (files.data ?? []) as { kind: string; original_name: string | null; created_at: string; student_uploaded: boolean; uploaded_by_chair: boolean; chair_reason: string | null; blank_flag: boolean }[]) {
+    add("Files", f.kind, [f.original_name ?? "file", f.created_at, f.student_uploaded ? "uploaded by the student" : "", f.uploaded_by_chair ? `uploaded by the chair${f.chair_reason ? `: ${f.chair_reason}` : ""}` : "", f.blank_flag ? "may be blank" : ""].filter(Boolean).join("; "));
+  }
+
+  for (const s of scores) {
+    const who = `${s.round === 2 ? "Second" : "First"} round, ${names.get(s.reviewer_id) ?? "Reader"}`;
+    for (const [k, v] of Object.entries(s.values ?? {})) add("Scores", `${who}: ${labels.get(k)?.label ?? k}`, v as string);
+    for (const [k, v] of Object.entries(s.qualifiers ?? {})) add("Scores", `${who}: eligibility check ${k}`, v ? "Yes" : "No");
+    add("Scores", `${who}: total (provisional)`, s.total ?? "");
+    add("Scores", `${who}: comment`, s.comment ?? "");
+    add("Scores", `${who}: submitted`, s.submitted_at ?? "not submitted");
+  }
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "applicant";
+  return { fileName: `applicant-${String(app.applicant_number).padStart(4, "0")}-${slug}.csv`, csv: toCsv(rows) };
+}

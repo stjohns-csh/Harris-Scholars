@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ButtonLink } from "../components/Button";
+import { Button, ButtonLink } from "../components/Button";
 import { StatusBadge, TrackBadge } from "../components/StatusBadge";
 import { formatDay } from "../lib/dates";
 import { wordCount } from "../application/schema";
 import { ApplicantDangerZone } from "./ApplicantDangerZone";
 import { AnswerList } from "./AnswerList";
 import { FaithCard } from "./FaithCard";
+import { ApplicantScores } from "./ApplicantScores";
+import { AssignControl } from "./AssignControl";
+import { applicantDetailCsv, downloadText } from "./exportCsv";
+import { useAssignments } from "./useAssignments";
 import { ChairShell } from "./RequireChair";
 import { STATUS_LABEL, applicantName, useChairApplication } from "./useChair";
 
@@ -20,6 +25,17 @@ function kindLabel(kind: string): string {
 export function ChairApplication() {
   const { id } = useParams();
   const { app, requests, files, loading, problem } = useChairApplication(id);
+  const assignments = useAssignments();
+  const [downloadProblem, setDownloadProblem] = useState(false);
+  async function download() {
+    setDownloadProblem(false);
+    try {
+      const { fileName, csv } = await applicantDetailCsv(app!.id);
+      downloadText(fileName, csv);
+    } catch {
+      setDownloadProblem(true);
+    }
+  }
 
   if (loading || !app) {
     return (
@@ -49,13 +65,28 @@ export function ChairApplication() {
         <ButtonLink to={`/chair/applications/${app.id}/print`} variant="secondary">
           Print the whole application
         </ButtonLink>
+        <Button variant="secondary" onClick={() => void download()}>
+          Download all data (spreadsheet)
+        </Button>
         <ButtonLink to={`/chair/messages?application=${app.id}`} variant="secondary">
           Email this applicant
         </ButtonLink>
       </div>
+      {downloadProblem && <p role="alert">We could not prepare the spreadsheet. Please try again in a moment.</p>}
       {guardian !== "" && <p className="hint">Parent or guardian email on file: {guardian}</p>}
 
       <FaithCard answers={app.answers} />
+
+      <ApplicantScores app={app} />
+
+      <section className="card stack" aria-labelledby="readers-h">
+        <h2 id="readers-h" style={{ margin: 0 }}>
+          Readers
+        </h2>
+        {app.status !== "ready_for_review" && <p className="hint">Readers can open this file only once it is ready for review.</p>}
+        <AssignControl appId={app.id} round={1} data={assignments} />
+        <AssignControl appId={app.id} round={2} data={assignments} />
+      </section>
 
       <section className="card stack">
         <h2 style={{ margin: 0 }}>Transcript and letters</h2>

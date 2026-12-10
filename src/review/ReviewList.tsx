@@ -5,7 +5,7 @@ import { PlainBadge, StatusBadge, TrackBadge } from "../components/StatusBadge";
 import { ArrowIcon } from "./icons";
 import { Progress } from "./Progress";
 import { ReviewShell, reviewName } from "./RequireReviewer";
-import { useMyApplications, useMyScores } from "./useReview";
+import { useMyApplications, useMyScores, useReviewTarget } from "./useReview";
 
 type Filter = "all" | "wait" | "prog" | "done";
 
@@ -13,6 +13,7 @@ type Filter = "all" | "wait" | "prog" | "done";
 export function ReviewList() {
   const { apps, loading, problem } = useMyApplications();
   const { scores, loading: scoresLoading } = useMyScores();
+  const { qs, readOnly } = useReviewTarget();
   const location = useLocation();
   const notice = (location.state as { notice?: string } | null)?.notice;
   const [filter, setFilter] = useState<Filter>("all");
@@ -32,7 +33,7 @@ export function ReviewList() {
 
   return (
     <ReviewShell>
-      <h1>My applications</h1>
+      <h1>{readOnly ? "Their applications" : "My applications"}</h1>
       {notice && (
         <p role="status" className="card">
           {notice}
@@ -54,7 +55,7 @@ export function ReviewList() {
                 <div className="kicker">{stateOf(next.id) === "prog" ? "PICK UP WHERE YOU LEFT OFF" : "NEXT UP"}</div>
                 <div style={{ fontSize: "1.25rem", fontWeight: 600 }}>{reviewName(next)}</div>
               </div>
-              <ButtonLink to={`/review/${next.id}`}>
+              <ButtonLink to={`/review/${next.id}${qs()}`}>
                 {stateOf(next.id) === "prog" ? "Continue scoring" : "Start scoring"} <ArrowIcon />
               </ButtonLink>
             </section>
@@ -74,7 +75,7 @@ export function ReviewList() {
               return (
                 <div key={a.id} className="review-row">
                   <div className="name">
-                    <Link to={`/review/${a.id}`}>{reviewName(a)}</Link>
+                    <Link to={`/review/${a.id}${qs()}`}>{reviewName(a)}</Link>
                   </div>
                   <div className="tags">
                     <TrackBadge>{a.track === "academic" ? "Academic track" : "Vocational track"}</TrackBadge>
@@ -83,7 +84,7 @@ export function ReviewList() {
                   <div className="status">
                     {st === "done" ? <StatusBadge tone="done">{`Scored: ${s?.total ?? 0}`}</StatusBadge> : st === "prog" ? <StatusBadge tone="progress">Started, not finished</StatusBadge> : <StatusBadge tone="waiting">Not started</StatusBadge>}
                   </div>
-                  <ButtonLink to={`/review/${a.id}`} variant={st === "done" ? "secondary" : "primary"}>
+                  <ButtonLink to={`/review/${a.id}${qs()}`} variant={st === "done" ? "secondary" : "primary"}>
                     {st === "done" ? "Review" : st === "prog" ? "Continue" : "Start"}
                   </ButtonLink>
                 </div>

@@ -1211,7 +1211,8 @@ body:not([data-theme="diocese"]) .chip {
   color: var(--ink);
   font-weight: 500;
 }
-body:not([data-theme="diocese"]) .chip[aria-pressed="true"] {
+body:not([data-theme="diocese"]) .chip[aria-pressed="true"],
+body:not([data-theme="diocese"]) .chip[aria-current="page"] {
   background: var(--primary);
   color: #fff;
   font-weight: 700;
@@ -1392,4 +1393,70 @@ body:not([data-theme="diocese"]) .choice-row {
 }
 body:not([data-theme="diocese"]) .choice-row .grow {
   flex: 1;
+}
+
+/* Reader assignment (December 10, 2026) */
+.assign-app {
+  display: grid;
+  gap: 6px;
+  scroll-margin-top: 80px;
+}
+.assign-app-head {
+  align-items: center;
+  gap: 10px;
+}
+.assign .assign-row,
+.score-detail .assign-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  min-height: var(--touch);
+}
+.assign .assign-row + .assign-row,
+.score-detail .assign-row + .assign-row {
+  border-top: 1px solid var(--line);
+}
+.assign .assign-row .grow,
+.score-detail .assign-row .grow {
+  flex: 1 1 160px;
+}
+.assign-select {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+body:not([data-theme="diocese"]) .assign .group {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Round bar on reviewer screens, and links styled as chips */
+.chips a.chip {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.round-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.round-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+fieldset:disabled .score-options label,
+fieldset:disabled .score-options input {
+  cursor: default;
+}
+fieldset:disabled .switch {
+  cursor: default;
 }
