@@ -53,8 +53,9 @@ export function ApplicantDangerZone({ app }: { app: ChairApp }) {
             <input id="why" className="input" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
           </div>
           <label className="choice-row">
-            <input type="checkbox" checked={account} onChange={(e) => setAccount(e.target.checked)} />
-            <span>Also delete their sign-in account (if they have no other application)</span>
+            <span className="grow">Also delete their sign-in account (if they have no other application)</span>
+            <span className="switch-state">{account ? "Yes" : "No"}</span>
+            <input type="checkbox" role="switch" className="switch" checked={account} onChange={(e) => setAccount(e.target.checked)} />
           </label>
           <div className="field">
             <label htmlFor="typed">To continue, type exactly: {phrase}</label>

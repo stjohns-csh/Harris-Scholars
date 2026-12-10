@@ -152,8 +152,9 @@ export function ChairRecords() {
               <span className="hint">After that, personal data is scheduled for deletion automatically. It still waits 24 hours and you are emailed first.</span>
             </div>
             <label className="choice-row">
-              <input type="checkbox" checked={closeAccounts} onChange={(e) => setCloseAccounts(e.target.checked)} />
-              <span>When the cleanup runs, also delete student sign-ins that have no other application</span>
+              <span className="grow">When the cleanup runs, also delete student sign-ins that have no other application</span>
+              <span className="switch-state">{closeAccounts ? "Yes" : "No"}</span>
+              <input type="checkbox" role="switch" className="switch" checked={closeAccounts} onChange={(e) => setCloseAccounts(e.target.checked)} />
             </label>
             <div className="row">
               <Button onClick={() => void closeCycle()} disabled={busy === "close"}>
@@ -214,8 +215,9 @@ export function ChairRecords() {
             ) : (
               <>
                 <label className="choice-row">
-                  <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-                  <span>I have saved the spreadsheets and the packets I need to the diocese's records.</span>
+                  <span className="grow">I have saved the spreadsheets and the packets I need to the diocese's records.</span>
+                  <span className="switch-state">{saved ? "Yes" : "No"}</span>
+                  <input type="checkbox" role="switch" className="switch" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
                 </label>
                 <p className="hint">The portal cannot check where you saved them. This is your word that it is done.</p>
                 <div className="row">
@@ -258,8 +260,9 @@ export function ChairRecords() {
         ) : waiting ? null : (
           <form className="stack" onSubmit={scheduleDeletion}>
             <label className="choice-row">
-              <input type="checkbox" checked={deleteAccounts} onChange={(e) => setDeleteAccounts(e.target.checked)} />
-              <span>Also delete student sign-ins that have no other application</span>
+              <span className="grow">Also delete student sign-ins that have no other application</span>
+              <span className="switch-state">{deleteAccounts ? "Yes" : "No"}</span>
+              <input type="checkbox" role="switch" className="switch" checked={deleteAccounts} onChange={(e) => setDeleteAccounts(e.target.checked)} />
             </label>
             <div className="field">
               <label htmlFor="typed">To continue, type exactly: {phrase}</label>

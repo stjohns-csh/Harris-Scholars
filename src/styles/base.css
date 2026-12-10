@@ -1352,3 +1352,44 @@ body:not([data-theme="diocese"]) dialog.confirm {
   border-top: 0;
   border-radius: var(--radius-m);
 }
+
+/* Chair tables and choice rows (December 10, 2026) */
+body:not([data-theme="diocese"]) .table-wrap {
+  margin: -4px -8px;
+}
+body:not([data-theme="diocese"]) .data-table th {
+  padding: 10px 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+body:not([data-theme="diocese"]) .data-table td,
+body:not([data-theme="diocese"]) .data-table tbody th {
+  padding: 14px 12px;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ink);
+  white-space: normal;
+}
+body:not([data-theme="diocese"]) .data-table tbody th {
+  font-weight: 600;
+}
+body:not([data-theme="diocese"]) .data-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+body:not([data-theme="diocese"]) .data-table tbody tr:hover {
+  background: var(--bg);
+}
+body:not([data-theme="diocese"]) .choice-row {
+  gap: 12px;
+  min-height: var(--touch);
+  padding: 8px 16px;
+  background: var(--surface);
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+body:not([data-theme="diocese"]) .choice-row .grow {
+  flex: 1;
+}
