@@ -713,24 +713,47 @@ fieldset.field legend {
 .answers {
   margin: 0;
   display: grid;
-  gap: 10px;
+  gap: 0;
 }
 .answers-row {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) 2fr;
-  gap: 12px;
+  grid-template-columns: minmax(150px, 2fr) 3fr;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  align-items: baseline;
 }
+.answers > .answers-row:first-child {
+  border-top: 0;
+}
+/* The question is quiet; the answer is what the eye should land on. */
 .answers-row dt {
-  font-weight: 600;
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--muted);
 }
 .answers-row dd {
   margin: 0;
   white-space: pre-wrap;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .answers-heading {
   font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--heading);
-  margin-top: 8px;
+  margin-top: 14px;
+  padding: 6px 10px;
+  background: var(--tint);
+  border-radius: var(--radius-s, 6px);
+}
+@media (max-width: 560px) {
+  .answers-row {
+    grid-template-columns: 1fr;
+  }
 }
 .essay-text p {
   max-width: 70ch;
