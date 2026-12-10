@@ -22,6 +22,7 @@ await db.exec(`
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin;
   grant usage on schema public, auth to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
@@ -30,6 +31,7 @@ await db.exec(read("migrations/0001_core.sql"));
 await db.exec(read("migrations/0004_resume_kind.sql"));
 await db.exec(read("migrations/0005_student_resume.sql"));
 await db.exec(read("migrations/0008_messages.sql"));
+await db.exec(read("migrations/0009_retention.sql"));
 
 const U = {
   studentA: "00000000-0000-0000-0000-00000000000a",
@@ -196,6 +198,138 @@ check("seed: vocational rubric is 7 rows and 29 points", totals.vocational?.[0] 
 const dl = (await seedDb.query("select to_char(deadline_at at time zone 'America/New_York', 'Dy YYYY-MM-DD HH24:MI') as d, to_char(fix_window_ends_at at time zone 'America/New_York', 'Dy YYYY-MM-DD') as f from cycles")).rows[0];
 check("seed: deadline is Friday April 16, 2027, 11:59 p.m. Eastern", dl.d === "Fri 2027-04-16 23:59", dl.d);
 check("seed: fix window ends Friday April 23, 2027", dl.f === "Fri 2027-04-23", dl.f);
+
+
+// ---- Closing a cycle, saving the records, and deleting personal data (0009)
+async function ownerThrows(name, sql, params) {
+  try {
+    await db.query(sql, params);
+    check(name, false, "it ran");
+  } catch {
+    check(name, true);
+  }
+}
+const cyc2 = (await db.query(`insert into cycles (year, deadline_at, fix_window_ends_at, is_open)
+  values (2098, now() - interval '60 days', now() - interval '53 days', false) returning id`)).rows[0].id;
+async function addApp2(studentId, source = "portal") {
+  return (await db.query(
+    `insert into applications (cycle_id, student_id, source, track, status, answers, essay, guardian_email, pledge_name)
+     values ($1, $2, $3, 'academic', 'ready_for_review', '{"firstName":"Ann"}', 'my essay', 'parent@example.org', 'Ann Test') returning id`,
+    [cyc2, studentId, source],
+  )).rows[0].id;
+}
+const rApp1 = await addApp2(U.studentA);
+const rApp2 = await addApp2(null, "mailed");
+const purgeUp = (await db.query("insert into uploaders (email, full_name) values ('purge@example.org', 'Purge Me') returning id")).rows[0].id;
+const keepUp = (await db.query("insert into uploaders (email, full_name) values ('keep@example.org', 'Keep Me') returning id")).rows[0].id;
+await db.query("insert into upload_requests (application_id, kind, slot, uploader_id, state) values ($1,'letter',1,$2,'uploaded')", [rApp1, purgeUp]);
+await db.query("insert into upload_requests (application_id, kind, slot, uploader_id, state) values ($1,'letter',2,$2,'uploaded')", [appA, keepUp]);
+await db.query("insert into files (application_id, kind, storage_path, uploaded_by_uploader) values ($1,'letter','p/letters/l.pdf',$2)", [rApp1, purgeUp]);
+await db.query("insert into scores (application_id, reviewer_id, round, values, comment, total) values ($1,$2,1,'{\"essay\":\"4\"}','mentions her hometown',4)", [rApp1, U.rev1]);
+await db.query("insert into decisions (application_id, decision, decided_by) values ($1,'selected',$2)", [rApp1, U.chair]);
+await db.query("insert into rankings (cycle_id, track, round, reviewer_id, application_id, position) values ($1,'academic',1,$2,$3,1)", [cyc2, U.rev1, rApp1]);
+await db.query("insert into recipients (cycle_id, display_name, published) values ($1,'Past Winner', true)", [cyc2]);
+await db.query("insert into messages (sent_by, audience, application_id, subject, body) values ($1,'applicant',$2,'Hi Ann','Dear Ann')", [U.chair, rApp2]);
+await db.query("insert into activity_log (action, application_id, detail) values ('edited', $1, '{\"note\":\"Ann\"}')", [rApp1]);
+
+await denied("a student cannot close a cycle", U.studentA, "select close_cycle($1, 12, false)", [cyc2]);
+await denied("a reviewer cannot close a cycle", U.rev1, "select close_cycle($1, 12, false)", [cyc2]);
+await denied("the chair must choose a sensible retention period", U.chair, "select close_cycle($1, 0, false)", [cyc2]);
+await as(U.chair, "select close_cycle($1, 12, true)", [cyc2]);
+check("the chair can close a cycle", (await db.query("select closed_at is not null as c, retention_months as m, is_open from cycles where id = $1", [cyc2])).rows[0].c === true);
+await denied("a closed cycle: the chair cannot edit an application", U.chair, "update applications set essay = 'x' where id = $1", [rApp1]);
+await denied("a closed cycle: a reviewer cannot change a score", U.rev1, "update scores set total = 5 where application_id = $1", [rApp1]);
+await denied("a closed cycle: the chair cannot change a decision", U.chair, "update decisions set decision = 'declined' where application_id = $1", [rApp1]);
+await denied("a closed cycle: the recipient list is frozen", U.chair, "insert into recipients (cycle_id, display_name) values ($1, 'Late Addition')", [cyc2]);
+await denied("a closed cycle: no new files", U.chair, "insert into files (application_id, kind, storage_path) values ($1,'other','p/other/x.pdf')", [rApp1]);
+check("a closed cycle is still readable by the chair", (await count(U.chair, "select id from applications where cycle_id = $1", [cyc2])) === 2);
+await db.query("update applications set essay = essay where id = $1", [rApp1]);
+check("server functions can still write to a closed cycle", true);
+check("an open cycle is not locked", (await as(U.chair, "update applications set essay = 'still editable' where id = $1", [appA])).affectedRows === 1);
+
+await denied("cannot delete a cycle before the export is recorded", U.chair, "select request_cycle_deletion($1, 'DELETE 2098', false)", [cyc2]);
+await denied("a student cannot record an export", U.studentA, "select record_cycle_export($1)", [cyc2]);
+await as(U.chair, "select record_cycle_export($1)", [cyc2]);
+check("the chair can record the export", (await db.query("select exported_at is not null as e from cycles where id = $1", [cyc2])).rows[0].e === true);
+await denied("the confirmation words must match", U.chair, "select request_cycle_deletion($1, 'delete', false)", [cyc2]);
+await denied("a student cannot request a deletion", U.studentA, "select request_cycle_deletion($1, 'DELETE 2098', false)", [cyc2]);
+const req1 = (await as(U.chair, "select request_cycle_deletion($1, 'DELETE 2098', true) as id", [cyc2])).rows[0].id;
+const wait = (await db.query("select extract(epoch from execute_after - requested_at) as s from deletion_requests where id = $1", [req1])).rows[0].s;
+check("a deletion waits exactly 24 hours", Number(wait) === 86400, String(wait));
+await denied("only one deletion can be waiting for a cycle", U.chair, "select request_cycle_deletion($1, 'DELETE 2098', false)", [cyc2]);
+await ownerThrows("the cleanup refuses to run inside the 24 hours", "select purge_cycle($1)", [req1]);
+await denied("the chair cannot run the cleanup herself", U.chair, "select purge_cycle($1)", [req1]);
+await denied("a student cannot run the cleanup", U.studentA, "select purge_cycle($1)", [req1]);
+check("the chair can see deletion requests", (await count(U.chair, "select id from deletion_requests")) === 1);
+check("a student cannot see deletion requests", (await count(U.studentA, "select id from deletion_requests")) === 0);
+await denied("a reviewer cannot cancel a deletion", U.rev1, "select cancel_deletion($1)", [req1]);
+await denied("cannot reopen while a deletion is waiting", U.chair, "select reopen_cycle($1)", [cyc2]);
+await as(U.chair, "select cancel_deletion($1)", [req1]);
+check("the chair can cancel a deletion", (await db.query("select cancelled_at is not null as c from deletion_requests where id = $1", [req1])).rows[0].c === true);
+await db.query("update deletion_requests set execute_after = now() - interval '1 minute' where id = $1", [req1]);
+await ownerThrows("a cancelled deletion never runs, even when its time has passed", "select purge_cycle($1)", [req1]);
+check("a cancelled deletion is not listed as due", (await db.query("select id from due_deletions()")).rows.length === 0);
+await as(U.chair, "select reopen_cycle($1)", [cyc2]);
+check("the chair can reopen a cycle", (await db.query("select closed_at is null as o from cycles where id = $1", [cyc2])).rows[0].o === true);
+check("after reopening, the chair can edit again", (await as(U.chair, "update applications set essay = 'my essay' where id = $1", [rApp1])).affectedRows === 1);
+await as(U.chair, "select close_cycle($1, 12, true)", [cyc2]);
+await denied("reopening clears the export, so a deletion needs a fresh export", U.chair, "select request_cycle_deletion($1, 'DELETE 2098', false)", [cyc2]);
+await as(U.chair, "select record_cycle_export($1)", [cyc2]);
+
+const req2 = (await as(U.chair, "select request_cycle_deletion($1, 'DELETE 2098', true) as id", [cyc2])).rows[0].id;
+check("the schedule does not file a second request while one is waiting", (await db.query("select * from schedule_due_purges()")).rows.length === 0);
+await db.query("update deletion_requests set execute_after = now() - interval '1 minute' where id = $1", [req2]);
+check("a deletion is listed as due once its 24 hours have passed", (await db.query("select id from due_deletions()")).rows.some((r) => r.id === req2));
+const out = (await db.query("select purge_cycle($1) as r", [req2])).rows[0].r;
+const afterA = (await db.query("select * from applications where id = $1", [rApp1])).rows[0];
+check("cleanup blanks the answers", JSON.stringify(afterA.answers) === "{}");
+check("cleanup removes the essay, pledge name and parent email", afterA.essay === null && afterA.pledge_name === null && afterA.guardian_email === null);
+check("cleanup unlinks the student", afterA.student_id === null && afterA.purged_at !== null);
+check("cleanup keeps the track, status and number", afterA.track === "academic" && afterA.status === "ready_for_review" && afterA.applicant_number > 0);
+check("cleanup removes files and letter requests", Number((await db.query("select count(*) as n from files where application_id = any($1)", [[rApp1, rApp2]])).rows[0].n) === 0
+  && Number((await db.query("select count(*) as n from upload_requests where application_id = any($1)", [[rApp1, rApp2]])).rows[0].n) === 0);
+const sc = (await db.query("select total, comment, values from scores where application_id = $1", [rApp1])).rows[0];
+check("cleanup keeps scores but removes the reviewer's comment", Number(sc.total) === 4 && sc.comment === null && sc.values.essay === "4");
+check("cleanup keeps the decision and the ranking", (await db.query("select 1 from decisions where application_id = $1", [rApp1])).rows.length === 1
+  && (await db.query("select 1 from rankings where application_id = $1", [rApp1])).rows.length === 1);
+check("cleanup keeps the recipients list", (await db.query("select 1 from recipients where cycle_id = $1", [cyc2])).rows.length === 1);
+check("cleanup removes messages about the applicant", (await db.query("select 1 from messages where application_id = $1", [rApp2])).rows.length === 0);
+check("cleanup scrubs the activity log detail", JSON.stringify((await db.query("select detail from activity_log where application_id = $1", [rApp1])).rows[0].detail) === "{}");
+check("cleanup removes counselors who have nothing else pending", (await db.query("select 1 from uploaders where id = $1", [purgeUp])).rows.length === 0);
+check("cleanup keeps counselors still needed elsewhere", (await db.query("select 1 from uploaders where id = $1", [keepUp])).rows.length === 1);
+check("cleanup keeps a sign-in that still has an application in another cycle", Array.isArray(out.student_accounts_to_delete) && out.student_accounts_to_delete.length === 0, JSON.stringify(out));
+check("the cycle is marked cleaned up", (await db.query("select purged_at is not null as p from cycles where id = $1", [cyc2])).rows[0].p === true);
+check("the request is marked done", (await db.query("select executed_at is not null as e, reason from deletion_requests where id = $1", [req2])).rows[0].e === true);
+await ownerThrows("a finished cleanup cannot run twice", "select purge_cycle($1)", [req2]);
+await denied("a cleaned-up cycle cannot be reopened", U.chair, "select reopen_cycle($1)", [cyc2]);
+
+// A cycle past its retention period gets a request filed for it, which still waits 24 hours.
+const cyc3 = (await db.query(`insert into cycles (year, deadline_at, fix_window_ends_at, is_open, closed_at, retention_months, exported_at)
+  values (2097, now() - interval '900 days', now() - interval '893 days', false, now() - interval '800 days', 12, now() - interval '790 days') returning id`)).rows[0].id;
+const cyc4 = (await db.query(`insert into cycles (year, deadline_at, fix_window_ends_at, is_open, closed_at, retention_months)
+  values (2096, now() - interval '900 days', now() - interval '893 days', false, now() - interval '800 days', 12) returning id`)).rows[0].id;
+const due = (await db.query("select * from schedule_due_purges()")).rows;
+check("a cycle past retention gets a deletion filed", due.some((d) => d.cycle_id === cyc3 && d.outcome === "scheduled"));
+check("a cycle past retention with no export is flagged, not deleted", due.some((d) => d.cycle_id === cyc4 && d.outcome === "needs_export"));
+const sched = (await db.query("select source, execute_after > now() + interval '23 hours' as waits from deletion_requests where cycle_id = $1", [cyc3])).rows[0];
+check("the scheduled request waits 24 hours too", sched.source === "schedule" && sched.waits === true);
+check("running the schedule again files nothing new", (await db.query("select * from schedule_due_purges()")).rows.every((d) => d.outcome === "needs_export"));
+
+// One applicant, removed completely.
+const numA = (await db.query("select applicant_number as n from applications where id = $1", [appA])).rows[0].n;
+const label = "DELETE Applicant #" + String(numA).padStart(4, "0");
+await denied("an applicant deletion needs the exact confirmation words", U.chair, "select request_applicant_deletion($1, 'DELETE', true, null)", [appA]);
+await denied("a student cannot ask for an applicant to be deleted", U.studentA, "select request_applicant_deletion($1, $2, true, null)", [appA, label]);
+const req3 = (await as(U.chair, "select request_applicant_deletion($1, $2, true, 'Family asked') as id", [appA, label])).rows[0].id;
+await ownerThrows("an applicant deletion refuses to run inside 24 hours", "select purge_applicant($1)", [req3]);
+await db.query("update deletion_requests set execute_after = now() - interval '1 minute' where id = $1", [req3]);
+const out3 = (await db.query("select purge_applicant($1) as r", [req3])).rows[0].r;
+check("the applicant is gone", (await db.query("select 1 from applications where id = $1", [appA])).rows.length === 0);
+check("their files and requests went with them", (await db.query("select 1 from files where application_id = $1", [appA])).rows.length === 0
+  && (await db.query("select 1 from upload_requests where application_id = $1", [appA])).rows.length === 0);
+check("a counselor only they needed is removed too", (await db.query("select 1 from uploaders where id = $1", [keepUp])).rows.length === 0);
+check("the sign-in is flagged for deletion when asked", out3.student_account_to_delete === U.studentA, JSON.stringify(out3));
+check("the request keeps no name or reason", (await db.query("select reason, applicant_label from deletion_requests where id = $1", [req3])).rows[0].reason === null);
 
 console.log(`${passed} checks passed${failures.length ? `, ${failures.length} FAILED:` : "."}`);
 for (const f of failures) console.log(`  FAILED: ${f}`);

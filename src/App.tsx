@@ -1,6 +1,11 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { RequireAuth } from "./auth/RequireAuth";
+import { ChairApplication } from "./chair/ChairApplication";
+import { ChairApplications } from "./chair/ChairApplications";
+import { ChairRecords } from "./chair/ChairRecords";
+import { ChairMessages } from "./chair/ChairMessages";
+import { RequireChair } from "./chair/RequireChair";
 import { Layout } from "./components/Layout";
 import { ApplyPart } from "./pages/ApplyPart";
 import { Committee } from "./pages/Committee";
@@ -15,6 +20,8 @@ import { SendPage } from "./pages/SendPage";
 import { SignIn } from "./pages/SignIn";
 import { SampleDashboard } from "./pages/SampleDashboard";
 import { StudentDashboard } from "./pages/StudentDashboard";
+
+const ChairPrint = lazy(() => import("./chair/ChairPrint").then((m) => ({ default: m.ChairPrint })));
 
 /** Every time the person moves to another page, start at the top of it (a link to #something still goes there). */
 function ScrollToTop() {
@@ -57,6 +64,12 @@ export function App() {
         {/* Signed-in application: checklist at /apply, one page per part at /apply/part/:n (step 3) */}
         <Route path="apply" element={<RequireAuth><StudentDashboard /></RequireAuth>} />
         <Route path="apply/part/:n" element={<RequireAuth><ApplyPart /></RequireAuth>} />
+        {/* Committee chair (and administrator): applications, materials, messages, print packet */}
+        <Route path="chair" element={<RequireChair><ChairApplications /></RequireChair>} />
+        <Route path="chair/applications/:id" element={<RequireChair><ChairApplication /></RequireChair>} />
+        <Route path="chair/applications/:id/print" element={<Suspense fallback={<p role="status">One moment…</p>}><ChairPrint /></Suspense>} />
+        <Route path="chair/messages" element={<RequireChair><ChairMessages /></RequireChair>} />
+        <Route path="chair/records" element={<RequireChair><ChairRecords /></RequireChair>} />
         {/* Counselor and recommender personal link: no account, no sign-in */}
         <Route path="send/:token" element={<SendPage />} />
         {/* Sample screen kept for design review only */}

@@ -669,3 +669,132 @@ fieldset.field legend {
   display: inline-block;
   padding: 6px 0;
 }
+
+/* Chair screens */
+.chair-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chair-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border-radius: var(--radius-btn);
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.chair-nav a.active {
+  background: var(--tint);
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.answers {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.answers-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 2fr;
+  gap: 12px;
+}
+.answers-row dt {
+  font-weight: 600;
+}
+.answers-row dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.answers-heading {
+  font-weight: 700;
+  color: var(--heading);
+  margin-top: 8px;
+}
+.essay-text p {
+  max-width: 70ch;
+}
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+}
+.print-page-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 12px;
+  break-inside: avoid;
+}
+.print-packet {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .card {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    break-inside: avoid;
+  }
+  .print-packet {
+    max-width: none;
+    padding: 0;
+  }
+  .print-file {
+    break-before: page;
+  }
+  .print-page-image {
+    break-after: page;
+  }
+}
+
+/* Danger zone: deletion. Red border and words, never color alone. */
+.danger-zone {
+  border: 3px solid var(--alert-fg);
+  background: var(--alert-bg);
+  border-radius: var(--radius-m);
+  padding: 20px;
+}
+.danger-zone h2 {
+  color: var(--alert-fg);
+}
+.deletion-waiting {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  background: var(--surface);
+  border: 2px solid var(--alert-fg);
+  border-radius: var(--radius-m);
+}
