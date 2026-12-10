@@ -6,6 +6,11 @@ import { ChairApplications } from "./chair/ChairApplications";
 import { ChairRecords } from "./chair/ChairRecords";
 import { ChairMessages } from "./chair/ChairMessages";
 import { RequireChair } from "./chair/RequireChair";
+import { RequireReviewer } from "./review/RequireReviewer";
+import { ReviewApplication } from "./review/ReviewApplication";
+import { ReviewList } from "./review/ReviewList";
+import { ReviewPicks } from "./review/ReviewPicks";
+import { RoleLanding } from "./auth/RoleLanding";
 import { Layout } from "./components/Layout";
 import { ApplyPart } from "./pages/ApplyPart";
 import { Committee } from "./pages/Committee";
@@ -21,6 +26,7 @@ import { SignIn } from "./pages/SignIn";
 import { SampleDashboard } from "./pages/SampleDashboard";
 import { StudentDashboard } from "./pages/StudentDashboard";
 
+const ReviewPrint = lazy(() => import("./chair/ChairPrint").then((m) => ({ default: m.ReviewPrint })));
 const ChairPrint = lazy(() => import("./chair/ChairPrint").then((m) => ({ default: m.ChairPrint })));
 
 /** Every time the person moves to another page, start at the top of it (a link to #something still goes there). */
@@ -62,7 +68,7 @@ export function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
         {/* Signed-in application: checklist at /apply, one page per part at /apply/part/:n (step 3) */}
-        <Route path="apply" element={<RequireAuth><StudentDashboard /></RequireAuth>} />
+        <Route path="apply" element={<RequireAuth><RoleLanding><StudentDashboard /></RoleLanding></RequireAuth>} />
         <Route path="apply/part/:n" element={<RequireAuth><ApplyPart /></RequireAuth>} />
         {/* Committee chair (and administrator): applications, materials, messages, print packet */}
         <Route path="chair" element={<RequireChair><ChairApplications /></RequireChair>} />
@@ -70,6 +76,11 @@ export function App() {
         <Route path="chair/applications/:id/print" element={<Suspense fallback={<p role="status">One moment…</p>}><ChairPrint /></Suspense>} />
         <Route path="chair/messages" element={<RequireChair><ChairMessages /></RequireChair>} />
         <Route path="chair/records" element={<RequireChair><ChairRecords /></RequireChair>} />
+        {/* Committee reviewers (the chair and an administrator may also score): their applications, score sheet, top picks, print */}
+        <Route path="review" element={<RequireReviewer><ReviewList /></RequireReviewer>} />
+        <Route path="review/picks" element={<RequireReviewer><ReviewPicks /></RequireReviewer>} />
+        <Route path="review/:id" element={<RequireReviewer><ReviewApplication /></RequireReviewer>} />
+        <Route path="review/:id/print" element={<Suspense fallback={<p role="status">One moment…</p>}><ReviewPrint /></Suspense>} />
         {/* Counselor and recommender personal link: no account, no sign-in */}
         <Route path="send/:token" element={<SendPage />} />
         {/* Sample screen kept for design review only */}

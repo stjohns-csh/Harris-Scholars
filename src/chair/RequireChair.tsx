@@ -47,6 +47,7 @@ export function ChairShell({ children }: { children: ReactNode }) {
             </NavLink>
             <NavLink to="/chair/messages">Send a message</NavLink>
             <NavLink to="/chair/records">Records and cleanup</NavLink>
+            <NavLink to="/review">My reviewing</NavLink>
           </nav>
           {children}
         </div>

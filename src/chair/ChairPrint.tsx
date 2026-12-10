@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { Button } from "../components/Button";
 import { formatDay } from "../lib/dates";
 import { wordCount } from "../application/schema";
@@ -6,6 +6,7 @@ import { AnswerList } from "./AnswerList";
 import { FaithCard } from "./FaithCard";
 import { PdfPages } from "./PdfPages";
 import { RequireChair } from "./RequireChair";
+import { RequireReviewer, reviewName } from "../review/RequireReviewer";
 import { applicantName, isPdf, useChairApplication, type ChairFile } from "./useChair";
 
 function kindLabel(kind: string): string {
@@ -21,6 +22,7 @@ function FilePages({ file }: { file: ChairFile }) {
 
 function PrintPacket() {
   const { id } = useParams();
+  const reviewing = useLocation().pathname.startsWith("/review");
   const { app, files, loading, problem } = useChairApplication(id);
   if (loading || !app) {
     return <main className="container page">{problem ? <p role="alert">{problem}</p> : <p role="status">Preparing the application…</p>}</main>;
@@ -31,14 +33,14 @@ function PrintPacket() {
   return (
     <main id="main" className="print-packet" tabIndex={-1}>
       <div className="no-print row">
-        <Link to={`/chair/applications/${app.id}`}>← Back to the application</Link>
+        <Link to={reviewing ? `/review/${app.id}` : `/chair/applications/${app.id}`}>← Back to the application</Link>
         <Button onClick={() => window.print()}>Print</Button>
       </div>
       <p className="no-print hint">
         The transcript and letters are included below. Wait until every page has appeared before you print.
       </p>
       <header>
-        <h1>{applicantName(app)}</h1>
+        <h1>{reviewing ? reviewName(app) : applicantName(app)}</h1>
         <p>
           Barbara C. Harris Scholars. {app.track === "academic" ? "Academic" : "Vocational"} track.
           {app.submitted_at ? ` Submitted ${formatDay(app.submitted_at)}.` : ""}
@@ -75,5 +77,13 @@ export function ChairPrint() {
     <RequireChair>
       <PrintPacket />
     </RequireChair>
+  );
+}
+
+export function ReviewPrint() {
+  return (
+    <RequireReviewer>
+      <PrintPacket />
+    </RequireReviewer>
   );
 }

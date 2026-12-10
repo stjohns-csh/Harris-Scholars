@@ -35,3 +35,7 @@ export const CONTACT_EMAIL_IS_TEMPORARY = CONTACT_EMAIL !== "HarrisScholars@dioc
 
 // The red reminder bar appears this many days before the deadline (only while something is still outstanding). Agreed Nov 8, 2026: 10 days.
 export const ALERT_DAYS = 10;
+
+// Reviewers see applicants' names unless this is true (open committee decision: blind review).
+// When true, the reviewer screens show "Applicant #0007" in place of the name.
+export const BLIND_REVIEW = false;
