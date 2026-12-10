@@ -17,7 +17,7 @@ const db = new PGlite();
 // Minimal stand-ins for what Supabase provides.
 await db.exec(`
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create role anon nologin;
@@ -32,6 +32,7 @@ await db.exec(read("migrations/0004_resume_kind.sql"));
 await db.exec(read("migrations/0005_student_resume.sql"));
 await db.exec(read("migrations/0008_messages.sql"));
 await db.exec(read("migrations/0009_retention.sql"));
+await db.exec(read("migrations/0011_staff_invites.sql"));
 
 const U = {
   studentA: "00000000-0000-0000-0000-00000000000a",
@@ -330,6 +331,31 @@ check("their files and requests went with them", (await db.query("select 1 from 
 check("a counselor only they needed is removed too", (await db.query("select 1 from uploaders where id = $1", [keepUp])).rows.length === 0);
 check("the sign-in is flagged for deletion when asked", out3.student_account_to_delete === U.studentA, JSON.stringify(out3));
 check("the request keeps no name or reason", (await db.query("select reason, applicant_label from deletion_requests where id = $1", [req3])).rows[0].reason === null);
+
+
+// ---- Approved reviewers (0011)
+const inv = { rev: "00000000-0000-0000-0000-0000000000e1", spoof: "00000000-0000-0000-0000-0000000000e2", unconf: "00000000-0000-0000-0000-0000000000e3", late: "00000000-0000-0000-0000-0000000000e4" };
+await db.query("insert into staff_invites (email, role, full_name) values ('newreviewer@example.org', 'reviewer', 'New Reviewer')");
+await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1,'NewReviewer@Example.org', now()), ($2,'someone@example.org', now()), ($3,'newreviewer@example.org', null), ($4,'late@example.org', now())", [inv.rev, inv.spoof, inv.unconf, inv.late]);
+await as(inv.rev, "insert into profiles (id, role, email) values ($1, 'student', 'whatever@example.org')", [inv.rev]);
+const pr = (await db.query("select role, full_name, email from profiles where id = $1", [inv.rev])).rows[0];
+check("an approved email becomes a reviewer on first sign-in", pr.role === "reviewer" && pr.full_name === "New Reviewer" && pr.email === "newreviewer@example.org", JSON.stringify(pr));
+await as(inv.spoof, "insert into profiles (id, role, email) values ($1, 'student', 'newreviewer@example.org')", [inv.spoof]);
+check("typing an approved address into a profile does nothing", (await db.query("select role from profiles where id = $1", [inv.spoof])).rows[0].role === "student");
+await as(inv.unconf, "insert into profiles (id, role, email) values ($1, 'student', 'newreviewer@example.org')", [inv.unconf]);
+check("an unconfirmed email is not promoted", (await db.query("select role from profiles where id = $1", [inv.unconf])).rows[0].role === "student");
+await denied("a student still cannot claim the reviewer role for themselves", inv.spoof, "update profiles set role = 'reviewer' where id = $1", [inv.spoof]);
+await db.query("insert into profiles (id, role) values ($1, 'student')", [inv.late]);
+await db.query("insert into staff_invites (email, role, full_name) values ('late@example.org', 'reviewer', 'Late Reviewer')");
+check("a profile made before the list was set stays a student until the list is applied", (await db.query("select role from profiles where id = $1", [inv.late])).rows[0].role === "student");
+check("applying the list promotes existing sign-ins", Number((await db.query("select apply_staff_invites() as n")).rows[0].n) === 1);
+check("the existing sign-in is now a reviewer", (await db.query("select role from profiles where id = $1", [inv.late])).rows[0].role === "reviewer");
+check("applying the list twice changes nothing more", Number((await db.query("select apply_staff_invites() as n")).rows[0].n) === 0);
+check("the chair can read the invite list", (await count(U.chair, "select email from staff_invites")) === 2);
+check("a student cannot read the invite list", (await count(U.studentA, "select email from staff_invites")) === 0);
+await denied("the chair cannot edit the invite list", U.chair, "insert into staff_invites (email, role) values ('x@example.org', 'chair')");
+await denied("a student cannot add themselves to the invite list", U.studentA, "insert into staff_invites (email, role) values ('x@example.org', 'administrator')");
+check("an administrator can edit the invite list", (await as(U.admin, "insert into staff_invites (email, role) values ('y@example.org', 'reviewer')")).affectedRows === 1);
 
 console.log(`${passed} checks passed${failures.length ? `, ${failures.length} FAILED:` : "."}`);
 for (const f of failures) console.log(`  FAILED: ${f}`);
