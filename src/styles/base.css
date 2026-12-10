@@ -1506,3 +1506,9 @@ fieldset:disabled .switch {
     max-width: none;
   }
 }
+.essay-score {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}

@@ -110,6 +110,15 @@ export function ReviewApplication() {
     navigate(`/review${qs()}`, { state: { notice: "That application is hidden from you now. If it was a mistake, please tell the chair." } });
   }
 
+  /** One line of the scoring sheet. The essay line is shown under the essay itself, so it is read and scored in one place. */
+  const renderRow = (r: (typeof rows)[number]) => (
+    <div key={r.id} className="score-row">
+      <ScoreButtons label={r.label} hint={r.hint ?? undefined} options={r.options} value={values[r.key] ?? null} onChange={(v) => setValues({ ...values, [r.key]: v })} disabled={readOnly} />
+      {hints[r.key] && <div className="from-app">From the application: {hints[r.key]}</div>}
+    </div>
+  );
+  const essayRow = rows.find((r) => r.key === "essay");
+
   return (
     <ReviewShell>
       <p>
@@ -152,12 +161,7 @@ export function ReviewApplication() {
             {(rubricLoading || scoreLoading) && <p role="status">One moment…</p>}
             {!rubricLoading && rows.length === 0 && <p role="alert">The scoring sheet has not been set up for this application. Please tell the chair.</p>}
             {anyDraftRow && <p className="hint">The vocational rubric is a 2024 draft. The committee may still change it.</p>}
-            {rows.map((r) => (
-              <div key={r.id} className="score-row">
-                <ScoreButtons label={r.label} hint={r.hint ?? undefined} options={r.options} value={values[r.key] ?? null} onChange={(v) => setValues({ ...values, [r.key]: v })} disabled={readOnly} />
-                {hints[r.key] && <div className="from-app">From the application: {hints[r.key]}</div>}
-              </div>
-            ))}
+            {rows.filter((r) => r.key !== "essay").map(renderRow)}
             <fieldset className="score-group">
               <legend className="group-title">Eligibility checks</legend>
               <div className="group">
@@ -247,6 +251,12 @@ export function ReviewApplication() {
             </>
           ) : (
             <p>No essay text is on file. If the essay was a scan, open it in the files below.</p>
+          )}
+          {essayRow && (
+            <div className="essay-score">
+              <h3 style={{ margin: 0 }}>Score the essay</h3>
+              {renderRow(essayRow)}
+            </div>
           )}
         </section>
 
