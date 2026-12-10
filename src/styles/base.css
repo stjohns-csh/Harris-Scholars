@@ -1609,3 +1609,54 @@ body:has(.score-top) .site-header {
     display: none;
   }
 }
+
+/* Reader screen v4: one sticky bar only (name, score, buttons). Everything else scrolls normally. */
+.score-top {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  flex-wrap: nowrap;
+  gap: 8px 20px;
+  padding: 8px 16px;
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+.score-top-who { flex: 1 1 auto; gap: 4px; }
+.score-top-who h1 { font-size: 1.375rem; }
+.score-top-total { padding: 2px 14px; flex: 0 0 auto; }
+.score-top-num { font-size: 1.75rem; }
+.score-top-actions { flex: 0 0 auto; flex-wrap: nowrap; }
+@media (max-width: 979px) {
+  .score-top { flex-wrap: wrap; }
+}
+@media (min-width: 980px) {
+  .score-panel { position: static; max-height: none; overflow: visible; top: auto; }
+}
+.read-col [id] { scroll-margin-top: 110px; }
+
+/* Reader screen v5: word labels stack as full-width rows; nothing may push past the score panel's edge */
+body:not([data-theme="diocese"]) .score-options.is-words {
+  flex-direction: column;
+  gap: 3px;
+}
+body:not([data-theme="diocese"]) .score-options.is-words label {
+  flex: none;
+  width: 100%;
+}
+body:not([data-theme="diocese"]) .score-options.is-words span {
+  justify-content: flex-start;
+  padding: 0 16px;
+  text-align: left;
+}
+.score-panel, .score-panel > *, .score-row, .score-group {
+  min-width: 0;
+  max-width: 100%;
+}
+.score-panel p, .score-panel .hint, .score-panel .from-app, .score-panel legend {
+  overflow-wrap: anywhere;
+}
+.score-panel textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+}

@@ -142,7 +142,7 @@ export function ReviewApplication() {
             <span className="score-top-of"> of {max}</span>
           </span>
           <span className="score-top-sub">
-            {answered} of {rows.length} lines scored
+            {answered} of {rows.length} lines scored{!complete && rows.length > 0 && !readOnly ? ` · ${left} to go` : ""}
           </span>
         </div>
         {readOnly ? (
@@ -157,11 +157,6 @@ export function ReviewApplication() {
             <Button disabled={busy || !complete} onClick={() => void save(true)}>
               {submitted ? "Submit changed score" : "Submit my score"}
             </Button>
-            {!complete && rows.length > 0 && (
-              <span className="hint score-top-note">
-                {left} {left === 1 ? "line" : "lines"} left to score before you can submit
-              </span>
-            )}
           </div>
         )}
       </div>

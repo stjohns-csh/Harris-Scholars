@@ -24,7 +24,7 @@ export function ScoreButtons({
     <fieldset className="score-group" disabled={disabled}>
       <legend>{label}</legend>
       {hint && <div className="hint">{hint}</div>}
-      <div className="score-options">
+      <div className={"score-options" + (options.some((o) => o.length > 4) ? " is-words" : "")}>
         {options.map((o) => (
           <label key={o}>
             <input type="radio" name={name} value={o} checked={value === o} onChange={() => onChange(o)} />
