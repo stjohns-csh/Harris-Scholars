@@ -29,6 +29,7 @@ await db.exec(`
 await db.exec(read("migrations/0001_core.sql"));
 await db.exec(read("migrations/0004_resume_kind.sql"));
 await db.exec(read("migrations/0005_student_resume.sql"));
+await db.exec(read("migrations/0008_messages.sql"));
 
 const U = {
   studentA: "00000000-0000-0000-0000-00000000000a",
@@ -169,6 +170,13 @@ await denied("chair cannot change a locked decision", U.chair, "update decisions
 await as(U.admin, "update decisions set locked = false where application_id = $1", [appA]);
 check("administrator can reopen a locked decision", (await db.query("select locked from decisions where application_id = $1", [appA])).rows[0].locked === false);
 await denied("chair cannot change roles", U.chair, "update profiles set role = 'administrator' where id = $1", [U.chair]);
+
+// ---- Messages the chair writes in the portal
+await as(U.chair, "insert into messages (sent_by, audience, subject, body, recipient_count) values ($1, 'applicants', 'Hello', 'Body', 3)", [U.chair]);
+check("chair can read sent messages", (await count(U.chair, "select id from messages")) === 1);
+check("student cannot read messages", (await count(U.studentA, "select id from messages")) === 0);
+check("reviewer cannot read messages", (await count(U.rev1, "select id from messages")) === 0);
+await denied("student cannot write a message record", U.studentA, "insert into messages (sent_by, audience, subject, body) values ($1, 'applicants', 'x', 'y')", [U.studentA]);
 
 // ---- The public
 check("the public sees only published recipients", (await count(null, "select id from recipients")) === 1);

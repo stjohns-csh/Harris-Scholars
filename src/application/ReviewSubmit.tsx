@@ -115,7 +115,7 @@ export function ReviewSubmit({ app, cycle, problem, submit }: Props) {
         </p>
         {under18 && (
           <p>
-            Because you are under 18, we will also email {guardian !== "" ? guardian : "your parent or guardian"} to let them know that you applied.{" "}
+            Because you are under 18, we will also email {guardian !== "" ? guardian : "your parent or guardian"} to let them know that you applied, and we will copy them on our emails to you.{" "}
             <DraftNote>Waiting on counsel's wording for minors</DraftNote>
           </p>
         )}

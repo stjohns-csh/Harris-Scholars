@@ -7,6 +7,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
+// The chair is copied on every automated email. Set CHAIR_CC_EMAIL to change who; set it to "none" to turn the copy off.
+const CHAIR_CC = ((Deno.env.get('CHAIR_CC_EMAIL') ?? Deno.env.get('CONTACT_EMAIL') ?? 'gideon@stjcsh.org').trim().toLowerCase()) === 'none' ? '' : (Deno.env.get('CHAIR_CC_EMAIL') ?? Deno.env.get('CONTACT_EMAIL') ?? 'gideon@stjcsh.org').trim().toLowerCase();
 const CONTACT_EMAIL = Deno.env.get('CONTACT_EMAIL') ?? 'gideon@stjcsh.org';
 const FROM = Deno.env.get('EMAIL_FROM') ?? 'Barbara C. Harris Scholars Program (test) <onboarding@resend.dev>';
 const ALLOW_ALL = Deno.env.get('EMAIL_ALLOW_ALL') === 'yes';
@@ -59,7 +61,7 @@ async function sendMail(to: string, subject: string, text: string): Promise<'sen
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to: [to], reply_to: CONTACT_EMAIL, subject, text }),
+    body: JSON.stringify({ from: FROM, to: [to], ...(CHAIR_CC && allowedRecipient(CHAIR_CC) && CHAIR_CC !== to.toLowerCase() ? { cc: [CHAIR_CC] } : {}), reply_to: CONTACT_EMAIL, subject, text }),
   });
   if (res.ok) return 'sent';
   const body = await res.json().catch(() => ({}));
