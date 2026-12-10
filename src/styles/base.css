@@ -1484,31 +1484,128 @@ fieldset:disabled .switch {
   cursor: default;
 }
 
-/* Reader screen: after the score sheet, the rest of the application uses the full width (December 10, 2026) */
-.review-wide {
-  display: grid;
-  gap: 20px;
-  margin-top: 24px;
-  min-width: 0;
+/* Reader screen v3 (December 10, 2026): one reading column on the left, a score sheet that stays in view on the right,
+   and a bar at the top that always shows who this is and the score so far. */
+body:has(.score-top) .site-header {
+  position: static;
 }
-.answer-grid {
+.score-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  padding: 12px 20px;
+  margin: 0 0 20px;
+  background: var(--frost, var(--surface));
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-bar, none);
+}
+.score-top-who {
+  flex: 1 1 260px;
+  min-width: 0;
   display: grid;
-  gap: 20px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 6px;
+}
+.score-top-who h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+.score-top-total {
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+  padding: 4px 18px;
+  background: var(--tint);
+  border-radius: var(--radius-m);
+}
+.score-top-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.score-top-num {
+  font-family: var(--font-head);
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.score-top-of {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.score-top-sub {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.score-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.score-top-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.review-layout {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
-@media (min-width: 960px) {
-  .review-wide .essay-text {
-    column-count: 2;
-    column-gap: 40px;
+@media (min-width: 980px) {
+  .review-layout {
+    grid-template-columns: minmax(0, 1fr) 400px;
   }
-  .review-wide .essay-text p {
-    max-width: none;
+  .score-panel {
+    position: sticky;
+    top: 118px;
+    max-height: calc(100vh - 134px);
+    overflow-y: auto;
   }
 }
-.essay-score {
+.read-col {
   display: grid;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  gap: 20px;
+  min-width: 0;
+  font-size: 1.0625rem;
+}
+.read-col [id] {
+  scroll-margin-top: 120px;
+}
+.read-answers {
+  display: grid;
+  gap: 20px;
+}
+.read-col .essay-text p {
+  font-size: 1.1875rem;
+  line-height: 1.75;
+  max-width: 68ch;
+}
+.read-col .answers-row dt {
+  font-size: 1rem;
+}
+.score-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: var(--surface);
+  border-radius: var(--radius-m);
+}
+.chips.jump {
+  position: static;
+}
+@media (min-width: 980px) {
+  .chips a.chip.jump-score {
+    display: none;
+  }
 }

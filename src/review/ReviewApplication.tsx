@@ -10,7 +10,6 @@ import { FaithCard } from "../chair/FaithCard";
 import { useChairApplication } from "../chair/useChair";
 import { supabase } from "../lib/supabase";
 import { BackIcon, FileIcon, WarnIcon } from "./icons";
-import { Progress } from "./Progress";
 import { QUALIFIERS, allAnswered, maxOf, suggestions, totalOf } from "./rubric";
 import { ReviewShell, reviewName } from "./RequireReviewer";
 import { useMyScore, useReviewTarget, useRubric } from "./useReview";
@@ -110,14 +109,13 @@ export function ReviewApplication() {
     navigate(`/review${qs()}`, { state: { notice: "That application is hidden from you now. If it was a mistake, please tell the chair." } });
   }
 
-  /** One line of the scoring sheet. The essay line is shown under the essay itself, so it is read and scored in one place. */
+  /** One line of the scoring sheet. */
   const renderRow = (r: (typeof rows)[number]) => (
     <div key={r.id} className="score-row">
       <ScoreButtons label={r.label} hint={r.hint ?? undefined} options={r.options} value={values[r.key] ?? null} onChange={(v) => setValues({ ...values, [r.key]: v })} disabled={readOnly} />
       {hints[r.key] && <div className="from-app">From the application: {hints[r.key]}</div>}
     </div>
   );
-  const essayRow = rows.find((r) => r.key === "essay");
 
   return (
     <ReviewShell>
@@ -126,177 +124,184 @@ export function ReviewApplication() {
           <BackIcon /> My applications
         </Link>
       </p>
-      <div className="stack-tight">
-        <h1 style={{ margin: 0 }}>{reviewName(app)}</h1>
-        <div className="row">
-          <TrackBadge>{app.track === "academic" ? "Academic track" : "Vocational track"}</TrackBadge>
-          {app.answers.episcopalAttends === "yes" && <PlainBadge>Episcopal church</PlainBadge>}
-          {submitted ? <StatusBadge tone="done">You have scored this</StatusBadge> : score ? <StatusBadge tone="progress">Started, not finished</StatusBadge> : <StatusBadge tone="waiting">Not started</StatusBadge>}
+
+      {/* Always in view: who this is, the score so far, and the buttons. It follows the reader down the page. */}
+      <div className="score-top" role="region" aria-label="Applicant and score">
+        <div className="score-top-who">
+          <h1>{reviewName(app)}</h1>
+          <div className="row">
+            <TrackBadge>{app.track === "academic" ? "Academic track" : "Vocational track"}</TrackBadge>
+            {app.answers.episcopalAttends === "yes" && <PlainBadge>Episcopal church</PlainBadge>}
+            {submitted ? <StatusBadge tone="done">Score submitted</StatusBadge> : score ? <StatusBadge tone="progress">Started, not finished</StatusBadge> : <StatusBadge tone="waiting">Not started</StatusBadge>}
+          </div>
         </div>
-      </div>
-      <div className="card">
-        <Progress done={answered} total={rows.length} label={`${answered} of ${rows.length} lines scored`} />
-      </div>
-
-      <div className="review-grid">
-        <div className="review-col">
-          {gpa !== "" && (
-            <div className="gpa-line">
-              <span>GPA (self-reported)</span>
-              <span>{gpa}</span>
-            </div>
-          )}
-          <FaithCard answers={app.answers} />
-          <AnswerList answers={app.answers} toPart={3} />
+        <div className="score-top-total" role="status" aria-live="polite">
+          <span className="score-top-label">{submitted ? "Submitted score" : "Score so far"}</span>
+          <span className="score-top-num">
+            {total}
+            <span className="score-top-of"> of {max}</span>
+          </span>
+          <span className="score-top-sub">
+            {answered} of {rows.length} lines scored
+          </span>
         </div>
-
-        <div className="review-col">
-          <section id="score" className="stack" aria-labelledby="score-heading">
-            <h2 id="score-heading" style={{ margin: 0 }}>
-              Your score
-            </h2>
-            <p className="hint" style={{ margin: 0 }}>
-              1 is limited, 5 is outstanding. Use Save and finish later to keep your work.
-            </p>
-            {(rubricLoading || scoreLoading) && <p role="status">One moment…</p>}
-            {!rubricLoading && rows.length === 0 && <p role="alert">The scoring sheet has not been set up for this application. Please tell the chair.</p>}
-            {anyDraftRow && <p className="hint">The vocational rubric is a 2024 draft. The committee may still change it.</p>}
-            {rows.filter((r) => r.key !== "essay").map(renderRow)}
-            <fieldset className="score-group">
-              <legend className="group-title">Eligibility checks</legend>
-              <div className="group">
-                {QUALIFIERS.map((q) => (
-                  <label key={q.key} className="check-line">
-                    <span className="grow">{q.label}</span>
-                    <span className="switch-state">{qualifiers[q.key] ? "Yes" : "No"}</span>
-                    <input type="checkbox" role="switch" className="switch" disabled={readOnly} checked={Boolean(qualifiers[q.key])} onChange={(e) => setQualifiers({ ...qualifiers, [q.key]: e.target.checked })} />
-                  </label>
-                ))}
-              </div>
-              <div className="hint group-note">Recorded for the committee. They do not add points.</div>
-            </fieldset>
-            <div className="score-row">
-              <label htmlFor="comment">
-                <strong>Your recommendation and comments</strong>
-              </label>
-              <textarea id="comment" className="input textarea" rows={5} readOnly={readOnly} value={comment} onChange={(e) => setComment(e.target.value)} />
-            </div>
-            {error && (
-              <p role="alert" style={{ color: "var(--alert-fg)" }}>
-                {error}
-              </p>
-            )}
-            {message && <p role="status">{message}</p>}
-          </section>
-
-          {readOnly ? (
-            <div className="card" role="status">
-              <strong>Provisional total {total} of {max}</strong>
-              <br />
-              <span className="hint">{submitted ? "This reader has submitted this score." : score ? "This reader has started but not submitted." : "This reader has not started this file."}</span>
-            </div>
-          ) : (
-          <div className="action-bar">
-            <div className="grow">
-              <strong>
-                Provisional total {total} of {max}
-              </strong>
-              <br />
-              <span className="hint">
-                {complete ? "Every line is scored. You can submit." : `${left} ${left === 1 ? "line" : "lines"} still to score before you can submit`}
-              </span>
-            </div>
+        {readOnly ? (
+          <p className="score-top-actions hint" style={{ margin: 0 }}>
+            {submitted ? "This reader has submitted this score." : score ? "This reader has started but not submitted." : "This reader has not started this file."}
+          </p>
+        ) : (
+          <div className="score-top-actions">
             <Button variant="secondary" disabled={busy || rows.length === 0} onClick={() => void save(false)}>
-              Save and finish later
+              Save, finish later
             </Button>
             <Button disabled={busy || !complete} onClick={() => void save(true)}>
-              {submitted ? "Submit my changed score" : "Submit my score"}
+              {submitted ? "Submit changed score" : "Submit my score"}
             </Button>
+            {!complete && rows.length > 0 && (
+              <span className="hint score-top-note">
+                {left} {left === 1 ? "line" : "lines"} left to score before you can submit
+              </span>
+            )}
           </div>
-          )}
+        )}
+      </div>
+      {error && (
+        <p role="alert" style={{ color: "var(--alert-fg)" }}>
+          {error}
+        </p>
+      )}
+      {message && <p role="status">{message}</p>}
+
+      <div className="review-layout">
+        <div className="read-col">
+          <nav className="chips jump" aria-label="Jump to a part of this application">
+            <a className="chip" href="#essay">
+              Essay
+            </a>
+            <a className="chip" href="#papers">
+              Transcript and letters
+            </a>
+            <a className="chip" href="#answers">
+              Application answers
+            </a>
+            <a className="chip jump-score" href="#score">
+              Score sheet
+            </a>
+          </nav>
+
+          <section id="essay" className="card stack">
+            <h2 style={{ margin: 0 }}>Essay</h2>
+            {app.essay ? (
+              <>
+                <p className="hint" style={{ margin: 0 }}>
+                  {wordCount(app.essay)} words
+                </p>
+                <div className="essay-text">
+                  {app.essay.split(/\n{2,}/).map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p>No essay text is on file. If the essay was a scan, open it in the files below.</p>
+            )}
+          </section>
+
+          <section id="papers" className="card stack">
+            <h2 style={{ margin: 0 }}>Transcript and letters</h2>
+            <ul className="plain-list">
+              {requests.map((r) => (
+                <li key={r.id}>
+                  <strong>
+                    {r.kind === "transcript" ? "Transcript" : "Recommendation letter"}
+                    {r.entered_name ? ` from ${r.entered_name}` : ""}
+                  </strong>
+                  <br />
+                  <span className="hint">{r.state === "uploaded" ? "Received" : "Not received yet"}</span>
+                </li>
+              ))}
+            </ul>
+            <ul className="plain-list">
+              {files.map((f) => (
+                <li key={f.id} className="row" style={{ alignItems: "center" }}>
+                  <FileIcon />
+                  {f.url ? (
+                    <a href={f.url} target="_blank" rel="noopener noreferrer">
+                      {kindLabel(f.kind)}: {f.original_name || "open file"}
+                    </a>
+                  ) : (
+                    <span>
+                      {kindLabel(f.kind)}: {f.original_name || "file"} (we could not make a link)
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="hint">Links open the original file and stop working after an hour. Reload the page for fresh links.</p>
+            <div>
+              <ButtonLink to={`/review/${app.id}/print`} variant="secondary">
+                Print the whole application
+              </ButtonLink>
+            </div>
+          </section>
+
+          <div id="answers" className="read-answers">
+            {gpa !== "" && (
+              <div className="gpa-line">
+                <span>GPA (self-reported)</span>
+                <span>{gpa}</span>
+              </div>
+            )}
+            <FaithCard answers={app.answers} />
+            <AnswerList answers={app.answers} />
+          </div>
+        </div>
+
+        <aside id="score" className="score-panel" aria-labelledby="score-heading">
+          <h2 id="score-heading" style={{ margin: 0 }}>
+            Score sheet
+          </h2>
+          <p className="hint" style={{ margin: 0 }}>
+            1 is limited, 5 is outstanding. Your choices are kept when you press Save.
+          </p>
+          {(rubricLoading || scoreLoading) && <p role="status">One moment…</p>}
+          {!rubricLoading && rows.length === 0 && <p role="alert">The scoring sheet has not been set up for this application. Please tell the chair.</p>}
+          {anyDraftRow && <p className="hint">The vocational rubric is a 2024 draft. The committee may still change it.</p>}
+          {rows.map(renderRow)}
+          <fieldset className="score-group">
+            <legend className="group-title">Eligibility checks</legend>
+            <div className="group">
+              {QUALIFIERS.map((q) => (
+                <label key={q.key} className="check-line">
+                  <span className="grow">{q.label}</span>
+                  <span className="switch-state">{qualifiers[q.key] ? "Yes" : "No"}</span>
+                  <input type="checkbox" role="switch" className="switch" disabled={readOnly} checked={Boolean(qualifiers[q.key])} onChange={(e) => setQualifiers({ ...qualifiers, [q.key]: e.target.checked })} />
+                </label>
+              ))}
+            </div>
+            <div className="hint group-note">Recorded for the committee. They do not add points.</div>
+          </fieldset>
+          <div className="score-row">
+            <label htmlFor="comment">
+              <strong>Your recommendation and comments</strong>
+            </label>
+            <textarea id="comment" className="input textarea" rows={5} readOnly={readOnly} value={comment} onChange={(e) => setComment(e.target.value)} />
+          </div>
           <p className="hint" style={{ margin: 0 }}>
             The total is provisional. How the rubric is weighted is still for the committee to decide.
           </p>
-
           {!readOnly && (
-          <section className="card stack no-print">
-            <h2 style={{ margin: 0 }}>Do you know this applicant?</h2>
-            <p>If you do, you can hide the application from yourself so another reviewer can read it.</p>
-            <div>
-              <Button variant="secondary" onClick={() => hideDialog.current?.showModal()}>
-                I know this applicant
-              </Button>
-            </div>
-          </section>
-          )}
-        </div>
-      </div>
-
-      <div className="review-wide">
-        <div className="answer-grid">
-          <AnswerList answers={app.answers} fromPart={4} />
-        </div>
-        <section className="card stack">
-          <h2 style={{ margin: 0 }}>Essay</h2>
-          {app.essay ? (
-            <>
-              <p className="hint" style={{ margin: 0 }}>
-                {wordCount(app.essay)} words
-              </p>
-              <div className="essay-text">
-                {app.essay.split(/\n{2,}/).map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
+            <section className="card stack no-print">
+              <h2 style={{ margin: 0 }}>Do you know this applicant?</h2>
+              <p>If you do, you can hide the application from yourself so another reviewer can read it.</p>
+              <div>
+                <Button variant="secondary" onClick={() => hideDialog.current?.showModal()}>
+                  I know this applicant
+                </Button>
               </div>
-            </>
-          ) : (
-            <p>No essay text is on file. If the essay was a scan, open it in the files below.</p>
+            </section>
           )}
-          {essayRow && (
-            <div className="essay-score">
-              <h3 style={{ margin: 0 }}>Score the essay</h3>
-              {renderRow(essayRow)}
-            </div>
-          )}
-        </section>
-
-        <section className="card stack">
-          <h2 style={{ margin: 0 }}>Transcript and letters</h2>
-          <ul className="plain-list">
-            {requests.map((r) => (
-              <li key={r.id}>
-                <strong>
-                  {r.kind === "transcript" ? "Transcript" : "Recommendation letter"}
-                  {r.entered_name ? ` from ${r.entered_name}` : ""}
-                </strong>
-                <br />
-                <span className="hint">{r.state === "uploaded" ? "Received" : "Not received yet"}</span>
-              </li>
-            ))}
-          </ul>
-          <ul className="plain-list">
-            {files.map((f) => (
-              <li key={f.id} className="row" style={{ alignItems: "center" }}>
-                <FileIcon />
-                {f.url ? (
-                  <a href={f.url} target="_blank" rel="noopener noreferrer">
-                    {kindLabel(f.kind)}: {f.original_name || "open file"}
-                  </a>
-                ) : (
-                  <span>
-                    {kindLabel(f.kind)}: {f.original_name || "file"} (we could not make a link)
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <p className="hint">Links open the original file and stop working after an hour. Reload the page for fresh links.</p>
-          <div>
-            <ButtonLink to={`/review/${app.id}/print`} variant="secondary">
-              Print the whole application
-            </ButtonLink>
-          </div>
-        </section>
+        </aside>
       </div>
 
       <dialog ref={hideDialog} className="confirm" aria-labelledby="hide-title">
